@@ -83,6 +83,11 @@
 <div class="divider"></div>
 <div class="form-row"><label>Hesapları bul</label><input id="adminUserSearch" placeholder="Kullanıcı adı veya görünen ad"></div>
 <div id="adminUsers" style="max-height:230px;overflow:auto;border:1px solid #333;border-radius:10px;padding:10px">Hesaplar yükleniyor…</div>
+<div class="section-head"><h3>Rol ve yetki atama</h3></div>
+<div class="form-row"><label>Rol</label><select id="adminRole"><option value="candidate_moderator">Aday Moderatör</option><option value="senior_moderator">Kıdemli Moderatör</option><option value="developer">Geliştirici</option><option value="channel_moderator">Kanal Moderatörü</option><option value="official_account">Resmî Hesap</option></select></div>
+<div class="form-row"><label>Özel yetki kuralları (JSON)</label><textarea id="rolePermissions" rows="3">{}</textarea></div>
+<button class="action secondary" id="assignRole" type="button">Seçili hesaplara rol ata</button><p id="roleStatus" class="muted"></p>
+<div class="divider"></div>
 <div class="form-row"><label>Özellik anahtarı</label><input id="featureKey" value="beta_feature" maxlength="64" placeholder="beta_feature"></div>
 <div class="form-row"><label>Özellik adı</label><input id="featureLabel" maxlength="100" placeholder="Özel beta özelliği"></div>
 <div class="form-row"><label>Özellik ayarları (JSON)</label><textarea id="featureConfig" rows="4">{}</textarea></div>
