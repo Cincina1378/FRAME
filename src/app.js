@@ -110,7 +110,7 @@ $('#openConversation').addEventListener('click',async()=>{
  if(!username)return;
  const {data:profile,error}=await supabase.from('profiles').select('id,username,display_name').eq('username',username).maybeSingle();
  if(error||!profile){$('#messageStatus').textContent='Bu kullanıcı bulunamadı.';return;}
- activeConversation=profile;$('#messageStatus').textContent='@'+profile.username+' ile sohbet';
+ activeConversation=profile;activeGroup=null;$('#messageStatus').textContent='@'+profile.username+' ile sohbet';
  await loadConversation();
 });
 $('#sendMessage').addEventListener('click',async()=>{
