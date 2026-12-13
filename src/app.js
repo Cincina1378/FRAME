@@ -90,6 +90,45 @@ supabase.auth.onAuthStateChange((_event,session)=>{queueMicrotask(()=>renderAcco
 
 let adminProfiles=[];
 $('#openAdminPanel').addEventListener('click',async()=>{closeModal('accountModal');openModal('adminModal');await loadAdminPanel();});
+
+function dmAvatar(name){return '<div class="dm-avatar">'+escapeHtml((name||'F').trim().charAt(0).toUpperCase()||'F')+'</div>';}
+function dmMediaMarkup(m){
+ if(!m.media_url)return '';
+ if(m.attachment_type==='video')return '<video class="dm-media" controls playsinline preload="metadata" src="'+escapeHtml(m.media_url)+'"></video>';
+ if(m.attachment_type==='image')return '<a href="'+escapeHtml(m.media_url)+'" target="_blank" rel="noopener"><img class="dm-media" src="'+escapeHtml(m.media_url)+'" alt="Gönderilen fotoğraf" loading="lazy"></a>';
+ return '<a href="'+escapeHtml(m.media_url)+'" target="_blank" rel="noopener">Dosyayı aç</a>';
+}
+async function renderDmInbox(){
+ const {data:{user}}=await supabase.auth.getUser();if(!user)return;
+ const {data:rows,error}=await supabase.from('messages').select('*').or('sender_id.eq.'+user.id+',recipient_id.eq.'+user.id).order('created_at',{ascending:false}).limit(300);
+ if(error)throw error;
+ const latest=new Map();
+ (rows||[]).forEach(m=>{const other=m.sender_id===user.id?m.recipient_id:m.sender_id;if(other&&!latest.has(other))latest.set(other,m);});
+ const ids=[...latest.keys()];
+ const {data:profiles}=ids.length?await supabase.from('profiles').select('id,username,display_name').in('id',ids):{data:[]};
+ const byId=Object.fromEntries((profiles||[]).map(p=>[p.id,p]));
+ const filter=$('#dmSearch').value.trim().toLowerCase();
+ const direct=[...latest.entries()].map(([id,m])=>({id,profile:byId[id],message:m,kind:'direct'})).filter(x=>x.profile&&(x.profile.username||'').toLowerCase().includes(filter)||(x.profile?.display_name||'').toLowerCase().includes(filter));
+ let groups=[];
+ try{groups=await listMyGroups();}catch{}
+ const groupHtml=groups.filter(x=>(x.title||'').toLowerCase().includes(filter)).map(x=>'<button class="dm-conversation '+(activeGroup?.id===x.id?'active':'')+'" data-dm-group="'+x.id+'">'+dmAvatar(x.title)+'<span class="dm-conversation-copy"><b>'+escapeHtml(x.title||'Grup')+'</b><small>Grup sohbeti</small></span></button>').join('');
+ const directHtml=direct.map(x=>'<button class="dm-conversation '+(activeConversation?.id===x.id&&!activeGroup?'active':'')+'" data-dm-user="'+x.id+'">'+dmAvatar(x.profile.display_name||x.profile.username)+'<span class="dm-conversation-copy"><b>'+escapeHtml(x.profile.display_name||x.profile.username||'FLAME kullanıcısı')+'</b><small>'+(x.message.sender_id===user.id?'Sen: ':'')+escapeHtml(x.message.content|| (x.message.attachment_type==='image'?'Fotoğraf':x.message.attachment_type==='video'?'Video':'Mesaj'))+'</small></span><time>'+new Date(x.message.created_at).toLocaleDateString('tr-TR',{day:'2-digit',month:'2-digit'})+'</time></button>').join('');
+ $('#dmConversationList').innerHTML=(directHtml||'')+(groupHtml||'')||'<div class="dm-empty">Henüz sohbet yok. Kullanıcı adıyla yeni sohbet başlat.</div>';
+ $$('#dmConversationList [data-dm-user]').forEach(btn=>btn.addEventListener('click',async()=>{
+  const id=btn.dataset.dmUser;const p=byId[id];if(p)await openDmConversation(p);
+ }));
+ $$('#dmConversationList [data-dm-group]').forEach(btn=>btn.addEventListener('click',async()=>{
+  const group=groups.find(x=>x.id===btn.dataset.dmGroup);if(!group)return;
+  activeGroup=group;activeConversation=null;$('#dmChatHeader').innerHTML=dmAvatar(group.title)+'<div><b>'+escapeHtml(group.title)+'</b><small>FLAME grup sohbeti</small></div>';
+  $('#messageText').disabled=false;$('#sendMessage').disabled=false;$('#messageText').placeholder='Gruba mesaj yaz...';await loadGroupMessages();await renderDmInbox();
+ }));
+}
+async function openDmConversation(profile){
+ activeConversation=profile;activeGroup=null;
+ $('#dmChatHeader').innerHTML=dmAvatar(profile.display_name||profile.username)+'<div><b>'+escapeHtml(profile.display_name||profile.username||'FLAME kullanıcısı')+'</b><small>@'+escapeHtml(profile.username||'')+'</small></div>';
+ $('#messageText').disabled=false;$('#sendMessage').disabled=false;$('#messageText').placeholder='Mesaj yaz...';
+ await loadConversation();await renderDmInbox();
+}
 async function loadConversation(){
  if(!activeConversation)return;
  const rows=await listDirectMessages(activeConversation.id);
@@ -97,32 +136,71 @@ async function loadConversation(){
  const {data:profiles}=await supabase.from('profiles').select('id,username,display_name').in('id',ids);
  const byId=Object.fromEntries((profiles||[]).map(p=>[p.id,p]));
  const {data:{user}}=await supabase.auth.getUser();
- $('#messageList').innerHTML=rows.map(m=>'<div class="message-bubble '+(m.sender_id===user.id?'mine':'')+'"><b>'+escapeHtml(byId[m.sender_id]?.display_name||byId[m.sender_id]?.username||'FLAME kullanıcısı')+'</b><p>'+escapeHtml(m.content||'')+'</p><small>'+new Date(m.created_at).toLocaleString('tr-TR')+'</small></div>').join('')||'<p class="muted">Henüz mesaj yok.</p>';
+ $('#messageList').innerHTML=rows.map(m=>'<div class="dm-message '+(m.sender_id===user.id?'mine':'')+'"><div class="dm-bubble">'+(m.content?'<p>'+escapeHtml(m.content)+'</p>':'')+dmMediaMarkup(m)+'</div><small>'+new Date(m.created_at).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})+'</small></div>').join('')||'<div class="dm-empty-chat">Bu konuşma henüz başlamadı. İlk mesajı gönder.</div>';
  $('#messageList').scrollTop=$('#messageList').scrollHeight;
  const streaks=await getMyStreaks().catch(()=>[]);
  const pair=streaks.find(s=>[s.user_low,s.user_high].includes(user.id)&&[s.user_low,s.user_high].includes(activeConversation.id));
  $('#messageStreak').hidden=!pair||!pair.unlocked_at;
  if(pair?.unlocked_at)$('#messageStreak').textContent='Mesaj serisi açıldı · Seviye '+pair.current_level+' · '+pair.consecutive_days+' gün';
 }
-$('#openMessages').addEventListener('click',()=>openModal('messagesModal'));
+async function loadGroupMessages(){
+ if(!activeGroup)return;
+ const rows=await listGroupMessages(activeGroup.id);
+ const ids=[...new Set(rows.map(m=>m.sender_id))];
+ const {data:profiles}=ids.length?await supabase.from('profiles').select('id,username,display_name').in('id',ids):{data:[]};
+ const byId=Object.fromEntries((profiles||[]).map(p=>[p.id,p]));
+ const {data:{user}}=await supabase.auth.getUser();
+ $('#messageList').innerHTML=rows.map(m=>'<div class="dm-message '+(m.sender_id===user.id?'mine':'')+'"><div class="dm-sender">'+escapeHtml(byId[m.sender_id]?.display_name||byId[m.sender_id]?.username||'FLAME kullanıcısı')+'</div><div class="dm-bubble">'+(m.content?'<p>'+escapeHtml(m.content)+'</p>':'')+dmMediaMarkup(m)+'</div><small>'+new Date(m.created_at).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})+'</small></div>').join('')||'<div class="dm-empty-chat">Grup sohbeti hazır. İlk mesajı gönder.</div>';
+ $('#messageList').scrollTop=$('#messageList').scrollHeight;
+}
+$('#openMessages').addEventListener('click',async()=>{openModal('messagesModal');try{await renderDmInbox();await loadGroupList();}catch(e){$('#messageStatus').textContent=e.message;}});
+$('#newDmButton').addEventListener('click',()=>$('#messageUsername').focus());
+$('#dmSearch').addEventListener('input',()=>renderDmInbox().catch(e=>$('#messageStatus').textContent=e.message));
 $('#openConversation').addEventListener('click',async()=>{
- const username=$('#messageUsername').value.trim().replace(/^@/,'').toLowerCase();
- if(!username)return;
+ const username=$('#messageUsername').value.trim().replace(/^@/,'').toLowerCase();if(!username)return;
  const {data:profile,error}=await supabase.from('profiles').select('id,username,display_name').eq('username',username).maybeSingle();
  if(error||!profile){$('#messageStatus').textContent='Bu kullanıcı bulunamadı.';return;}
- activeConversation=profile;activeGroup=null;$('#messageStatus').textContent='@'+profile.username+' ile sohbet';
- await loadConversation();
+ $('#messageUsername').value='';await openDmConversation(profile);
 });
+async function sendDmAttachment(){
+ const file=$('#messageAttachment').files[0];if(!file)return null;
+ if(file.size>50*1024*1024)throw new Error('Dosya en fazla 50 MB olabilir.');
+ const allowed=['image/jpeg','image/png','image/webp','video/mp4','video/webm','video/quicktime'];
+ if(!allowed.includes(file.type))throw new Error('Bu fotoğraf veya video biçimi desteklenmiyor.');
+ const {data:{user}}=await supabase.auth.getUser();if(!user)throw new Error('Oturum gerekli.');
+ const ext=(file.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,8);
+ const path=user.id+'/messages/'+crypto.randomUUID()+'.'+ext;
+ const {error}=await supabase.storage.from('flame-media').upload(path,file,{contentType:file.type,upsert:false});
+ if(error)throw error;
+ return {media_url:supabase.storage.from('flame-media').getPublicUrl(path).data.publicUrl,attachment_type:file.type.startsWith('image/')?'image':'video'};
+}
 $('#sendMessage').addEventListener('click',async()=>{
- if(!activeConversation&&!activeGroup){$('#messageStatus').textContent='Önce birebir sohbet veya grup seç.';return;}
- const content=$('#messageText').value.trim();if(!content)return;
- $('#sendMessage').disabled=true;
- try{if(activeGroup)await sendGroupMessage(activeGroup.id,content);else await sendDirectMessage(activeConversation.id,content);$('#messageText').value='';if(activeGroup)await loadGroupMessages();else await loadConversation();}
- catch(e){$('#messageStatus').textContent=e.message;}
+ if(!activeConversation&&!activeGroup){$('#messageStatus').textContent='Önce bir sohbet seç veya kullanıcı adıyla başlat.';return;}
+ const content=$('#messageText').value.trim(),file=$('#messageAttachment').files[0];if(!content&&!file)return;
+ $('#sendMessage').disabled=true;$('#messageStatus').textContent='Gönderiliyor…';
+ try{
+  const media=file?await sendDmAttachment():null;
+  if(activeGroup)await sendGroupMessage(activeGroup.id,content,media||{});
+  else await sendDirectMessage(activeConversation.id,content,media||{});
+  $('#messageText').value='';$('#messageAttachment').value='';$('#messageStatus').textContent='';
+  if(activeGroup)await loadGroupMessages();else await loadConversation();
+  await renderDmInbox();
+ }catch(e){$('#messageStatus').textContent=e.message||'Mesaj gönderilemedi.';}
  finally{$('#sendMessage').disabled=false;}
 });
 $('#messageText').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#sendMessage').click();}});
-
+$('#createGroup').addEventListener('click',async()=>{
+ const title=$('#groupTitle').value.trim(),names=$('#groupMembers').value.split(',').map(x=>x.trim().replace(/^@/,'').toLowerCase()).filter(Boolean);
+ if(!title||!names.length){$('#messageStatus').textContent='Grup adı ve en az bir kullanıcı adı gerekli.';return;}
+ try{
+  const {data:profiles,error}=await supabase.from('profiles').select('id,username').in('username',names);
+  if(error)throw error;if((profiles||[]).length!==names.length)throw new Error('Kullanıcı adlarından biri bulunamadı.');
+  const group=await createGroupChat(title,profiles.map(p=>p.id));$('#groupTitle').value='';$('#groupMembers').value='';activeGroup=group;activeConversation=null;
+  $('#dmChatHeader').innerHTML=dmAvatar(title)+'<div><b>'+escapeHtml(title)+'</b><small>FLAME grup sohbeti</small></div>';
+  $('#messageText').disabled=false;$('#sendMessage').disabled=false;await renderDmInbox();await loadGroupMessages();
+ }catch(e){$('#messageStatus').textContent=e.message;}
+});
+async function loadGroupList(){try{const groups=await listMyGroups();$('#groupList').textContent=groups.length?groups.map(g=>g.title).join(' · '):'Henüz grup yok.';}catch{}}
 async function loadNotificationsPanel(){
  const [items,prefs]=await Promise.all([listNotifications(),getNotificationPreferences()]);
  $('#notificationList').innerHTML=items.map(n=>'<div class="notification-row"><b>'+escapeHtml(n.title)+'</b><p>'+escapeHtml(n.body||'')+'</p><small>'+new Date(n.created_at).toLocaleString('tr-TR')+'</small></div>').join('')||'Henüz bildirimin yok.';
