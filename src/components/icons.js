@@ -1,5 +1,6 @@
 const paths={
  menu:'M4 7h16M4 12h16M4 17h16',
+ verified:'M5 12.5 10 17l9-10',
  home:'M3 11.5 12 4l9 7.5M5.5 10v10h13V10M9 20v-6h6v6',
  movie:'M4 5h16v14H4zM4 9h16M8 5v4M16 5v4',
  live:'M4 8v8M8 5v14M12 8v8M16 5v14M20 8v8',
