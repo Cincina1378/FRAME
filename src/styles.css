@@ -49,3 +49,19 @@ main{min-width:0;padding:22px clamp(18px,3vw,46px) 70px;max-width:1800px;margin:
 
 .developer-badge{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;background:#5c4824;color:#ffd77a;vertical-align:middle;margin:0 3px}
 .developer-badge svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+.nav-item:is(button){background:transparent;border:0;width:100%;text-align:left}
+.family-watch-banner{position:sticky;top:0;z-index:1000;background:#163e2a;color:#eafff1;border:1px solid #32714c;border-radius:8px;padding:8px 12px;text-align:center;font-weight:700}
+#familyPlayerNotice{position:sticky;top:0;z-index:8;margin:0 0 8px}
+.message-list{height:300px;overflow:auto;border:1px solid #333;border-radius:12px;padding:12px;background:#111}
+.message-bubble{max-width:82%;padding:10px 12px;margin:8px 0;background:#262626;border-radius:12px}
+.message-bubble.mine{margin-left:auto;background:#26384a}
+.message-bubble p{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.message-bubble small{color:#aaa;font-size:11px}
+.notification-row{padding:10px 0;border-bottom:1px solid #343434}
+.notification-row p{margin:5px 0;color:#ccc}
+.preferences-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}
+.preference-row{display:flex;gap:9px;align-items:center;padding:10px;border:1px solid #333;border-radius:9px;background:#151515}
+.family-link-row,.family-invite-row{display:flex;gap:9px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid #333}
+.family-invite-row input{background:#111;color:#fff;border:1px solid #444;border-radius:8px;padding:8px;width:110px}
+@media(max-width:600px){.preferences-list{grid-template-columns:1fr}.message-list{height:250px}}
