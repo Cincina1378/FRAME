@@ -1,7 +1,7 @@
 
-import { supabase } from './src/lib/supabase.js';
-import { getRememberedAccounts, rememberAccount, forgetAccount } from './src/services/device-accounts.js';
-import { startPresence, stopPresence } from './src/services/presence.js';
+import { supabase } from './lib/supabase.js';
+import { getRememberedAccounts, rememberAccount, forgetAccount } from './services/device-accounts.js';
+import { startPresence, stopPresence } from './services/presence.js';
 import { publishVideo } from './services/video-upload.js';
 import { createNotification } from './services/notifications.js';
 import { sendDirectMessage, listDirectMessages, sendFriendRequest, setPrivateNickname, getMyStreaks } from './services/messaging.js';
@@ -137,6 +137,12 @@ $('#applyFeature').addEventListener('click',async()=>{
 
 $('#uploadTop').addEventListener('click',()=>openModal('uploadModal'));
 $('#explore').addEventListener('click',()=>$('#grid').scrollIntoView({behavior:'smooth'}));
+$('.category-tab').forEach(b=>b.addEventListener('click',async()=>{
+ $('.category-tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');
+ const category=b.dataset.category;
+ $('#feedTitle').textContent=({all:'Videolar',film:'Filmler',live:'Canlı yayınlar',short:'Shorts',channel:'Kanallar'})[category]||'Videolar';
+ await loadPublishedVideos(category);
+}));
 async function playCard(card){
  const p=$('#player');p.pause();if(videoViewTimer)clearInterval(videoViewTimer);
  selectedVideo={id:card.dataset.videoId,channelId:card.dataset.channelId,ownerId:card.dataset.ownerId,title:card.dataset.title};
@@ -146,7 +152,7 @@ async function playCard(card){
  $('#playerDescription').textContent=card.dataset.description||'';
  $('#commentStatus').textContent='';$('#flameAnswer').textContent='';
  openModal('playerModal');p.load();await loadPlayerDetails();p.play().catch(()=>{});
- await recordRecapEvent(card.dataset.kind==='short'?'short_view':'view',selectedVideo.id).catch(()=>{});
+ await recordRecapEvent(card.dataset.kind==='short'?'short_view':card.dataset.kind==='live'?'live_view':'view',selectedVideo.id||null).catch(()=>{});
  videoViewTimer=setInterval(async()=>{
   if(!p.paused&&!document.hidden){
    activeWatchSeconds++;
@@ -238,7 +244,7 @@ async function loadPublishedVideos(category='all'){
   const rows=data||[];grid.innerHTML=rows.map(v=>'<article class="channel-card"><div class="channel-avatar">'+(v.avatar_url?'<img src="'+escapeHtml(v.avatar_url)+'" alt="">':'F')+'</div><h3>'+escapeHtml(v.name)+'</h3><p class="muted">@'+escapeHtml(v.handle)+'</p><p class="muted">'+escapeHtml(v.description||'')+'</p></article>').join('');
   empty.style.display=rows.length?'none':'block';return;
  }
- let query=supabase.from('videos').select('id,title,description,video_url,thumbnail_url,owner_id,channel_id,published_at,content_type,age_rating').eq('visibility','public').not('published_at','is',null);
+ let query=supabase.from('videos').select('id,title,description,video_url,thumbnail_url,owner_id,channel_id,published_at,content_type,age_rating').eq('visibility','public').not('published_at','is',null).neq('age_rating','18_plus');
  if(category==='film')query=query.eq('content_type','film');
  if(category==='short')query=query.eq('content_type','short');
  const {data,error}=await query.order('published_at',{ascending:false}).limit(36);
@@ -256,7 +262,7 @@ $('#previewUpload').addEventListener('click',async()=>{
   const row=await publishVideo({videoFile,thumbnailFile,title:$('#videoName').value,description:$('#videoDesc').value,contentType:$('#videoType').value,ageRating:$('#videoAge').value});
   $('#uploadStatus').textContent='“'+row.title+'” FLAME’de yayınlandı.';
   $('#videoFile').value='';$('#coverFile').value='';$('#videoName').value='';$('#videoDesc').value='';
-  $('#videoPreview').textContent='Video önizlemesi';$('#coverPreview').textContent='Kapak fotoğrafı önizlemesi';
+  $('#videoPreview').textContent='Video önizlemesi';$('#coverPreview').textContent='Kapak fotoğrafı önizlemesi';$('#videoType').value='video';$('#videoAge').value='general';
   await loadPublishedVideos();
  }catch(error){$('#uploadStatus').textContent=error.message||'Video yayınlanamadı.';}
  finally{button.disabled=false;button.textContent='Videoyu yayınla';}
