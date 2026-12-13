@@ -8,6 +8,7 @@ FLAME is a social video platform project. The GitHub repository remains named `F
 - `src/lib/supabase.js` — shared Supabase client.
 - `src/services/device-accounts.js` — remembers up to five account labels on this device (username and email only; never passwords).
 - `src/services/presence.js` — authenticated foreground heartbeat.
+- `src/services/video-upload.js` — authenticated upload of videos and thumbnails to Supabase Storage, followed by a public video record.
 - `supabase/functions/username-login/index.ts` — server-side username-to-auth identity resolution; does not return the user's email address.
 - `supabase/migrations/` — database changes tracked alongside the project.
 
@@ -25,4 +26,4 @@ Signup uses username, email, and password. Passwords are handled by Supabase Aut
 
 ## Development status
 
-This is an active build, not a completed platform. Video object storage, full upload processing, messaging, live streaming, moderation workflows, family controls, and the remaining FLAME modules still need implementation and end-to-end testing.
+This is an active build, not a completed platform. Direct video and thumbnail upload plus the public video feed are connected. Transcoding, adaptive streaming, resumable uploads, messaging, live streaming, moderation workflows, family controls, and the remaining FLAME modules still need implementation and end-to-end testing. The current upload limit is 50 MB per video.
