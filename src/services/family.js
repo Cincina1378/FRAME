@@ -1,46 +1,11 @@
 import { supabase } from "../lib/supabase.js";
-
-export async function listFamilyLinks() {
-  const {data:{user}}=await supabase.auth.getUser();
-  if(!user) throw new Error("Oturum gerekli.");
-  const {data,error}=await supabase.from("family_links").select("*").or("adult_id.eq."+user.id+",child_id.eq."+user.id);
-  if(error) throw error;
-  return data||[];
-}
-
-export async function inviteFamilyMember(childUserId) {
-  const {data:{user}}=await supabase.auth.getUser();
-  if(!user) throw new Error("Oturum gerekli.");
-  const {data,error}=await supabase.from("family_links").insert({adult_id:user.id,child_id:childUserId}).select("*").single();
-  if(error) throw error;
-  return data;
-}
-
-export async function updateFamilyControls(childId,changes) {
-  const allowed=["daily_limit_minutes","disable_messages","disable_uploads","disable_comments","disable_likes"];
-  const patch=Object.fromEntries(Object.entries(changes).filter(([k])=>allowed.includes(k)));
-  const {data:{user}}=await supabase.auth.getUser();
-  if(!user) throw new Error("Oturum gerekli.");
-  const {data,error}=await supabase.from("family_controls").upsert({child_id:childId,...patch,updated_by:user.id,updated_at:new Date().toISOString()},{onConflict:"child_id"}).select("*").single();
-  if(error) throw error;
-  return data;
-}
-
-export async function requestExtraTime(minutes) {
-  const {data:{user}}=await supabase.auth.getUser();
-  if(!user) throw new Error("Oturum gerekli.");
-  const {data,error}=await supabase.from("family_time_requests").insert({child_id:user.id,requested_minutes:minutes}).select("*").single();
-  if(error) throw error;
-  return data;
-}
-
-export async function recordActiveSeconds(seconds) {
-  const {data:{user}}=await supabase.auth.getUser();
-  if(!user||document.visibilityState!=="visible") return;
-  const today=new Date().toISOString().slice(0,10);
-  const {data,error}=await supabase.from("family_usage_daily").upsert({
-    child_id:user.id,usage_date:today,active_seconds:Math.max(0,Math.floor(seconds)),updated_at:new Date().toISOString()
-  },{onConflict:"child_id,usage_date"}).select("*").single();
-  if(error) throw error;
-  return data;
-}
+import { createNotification } from "./notifications.js";
+export async function listFamilyLinks(){const {data:{user}}=await supabase.auth.getUser();if(!user)throw new Error("Oturum gerekli.");const {data,error}=await supabase.from("family_links").select("*").or("adult_id.eq."+user.id+",child_id.eq."+user.id);if(error)throw error;return data||[];}
+export async function listFamilyInvites(){const {data:{user}}=await supabase.auth.getUser();if(!user)throw new Error("Oturum gerekli.");const {data,error}=await supabase.from("family_invites").select("*").eq("adult_id",user.id).eq("status","pending").order("created_at",{ascending:false});if(error)throw error;return data||[];}
+export async function inviteFamilyMember(email){const {data,error}=await supabase.functions.invoke("invite-family-member",{body:{email}});if(error)throw error;return data;}
+export async function verifyFamilyInvite(childId,code){const {data,error}=await supabase.functions.invoke("verify-family-invite",{body:{child_id:childId,code}});if(error)throw error;return data;}
+export async function updateFamilyControls(childId,changes){const allowed=["daily_limit_minutes","disable_messages","disable_uploads","disable_comments","disable_likes"];const patch=Object.fromEntries(Object.entries(changes).filter(([k])=>allowed.includes(k)));const {data:{user}}=await supabase.auth.getUser();if(!user)throw new Error("Oturum gerekli.");const {data,error}=await supabase.from("family_controls").upsert({child_id:childId,...patch,updated_by:user.id,updated_at:new Date().toISOString()},{onConflict:"child_id"}).select("*").single();if(error)throw error;return data;}
+export async function requestExtraTime(minutes=30){const {data:{user}}=await supabase.auth.getUser();if(!user)throw new Error("Oturum gerekli.");const {data,error}=await supabase.from("family_time_requests").insert({child_id:user.id,requested_minutes:minutes}).select("*").single();if(error)throw error;const {data:links}=await supabase.from("family_links").select("adult_id").eq("child_id",user.id).eq("status","active");for(const link of links||[])await createNotification({recipientId:link.adult_id,actorId:user.id,category:"message",title:"FLAME ek süre isteği",body:"Aile üyen ek FLAME süresi istiyor."});return data;}
+export async function decideTimeRequest(requestId,childId,minutes,approve){const {data:{user}}=await supabase.auth.getUser();if(!user)throw new Error("Oturum gerekli.");const {error}=await supabase.from("family_time_requests").update({status:approve?"approved":"declined",decided_by:user.id,decided_at:new Date().toISOString()}).eq("id",requestId);if(error)throw error;if(approve){const {data:control}=await supabase.from("family_controls").select("daily_limit_minutes").eq("child_id",childId).maybeSingle();await updateFamilyControls(childId,{daily_limit_minutes:(control?.daily_limit_minutes||0)+minutes});}}
+export async function recordActiveSeconds(seconds=60){const {data:{user}}=await supabase.auth.getUser();if(!user||document.visibilityState!=="visible")return null;const {data,error}=await supabase.rpc("flame_increment_family_usage",{p_seconds:Math.min(120,Math.max(1,Math.floor(seconds)))});if(error)throw error;return data;}
+export async function getMyFamilyControl(){const {data:{user}}=await supabase.auth.getUser();if(!user)return null;const {data,error}=await supabase.from("family_controls").select("*").eq("child_id",user.id).maybeSingle();if(error)throw error;return data;}
