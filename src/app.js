@@ -13,13 +13,13 @@ import { scheduleLive, createDevicePairCode } from './services/live.js';
 import { submitReport, listModerationQueue } from './services/moderation.js';
 import { recordRecapEvent, getAnnualRecap } from './services/recap.js';
 import { renderIcons, icon } from './components/icons.js';
-const $=s=>document.querySelector(s);const $=s=>document.querySelectorAll(s);
+const $=s=>document.querySelector(s);const $$=s=>document.querySelectorAll(s);
 const WATCH_KEY='flame.watch.seconds.'+new Date().toISOString().slice(0,10);
 let activeWatchSeconds=Number(localStorage.getItem(WATCH_KEY)||0);
 renderIcons();
 function openModal(id){$('#'+id).classList.add('show')}function closeModal(id){$('#'+id).classList.remove('show')}
-$$('[data-close]').forEach(b=>b.addEventListener('click',()=>closeModal(b.dataset.close)));
-$('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m&&!['breakReminder','familyTimeModal'].includes(m.id))closeModal(m.id)}));
+$$$('[data-close]').forEach(b=>b.addEventListener('click',()=>closeModal(b.dataset.close)));
+$$('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m&&!['breakReminder','familyTimeModal'].includes(m.id))closeModal(m.id)}));
 let authMode='login';
 function setMode(mode='login'){
  authMode='login';
@@ -131,7 +131,7 @@ async function loadNotificationsPanel(){
 }
 $('#openNotifications').addEventListener('click',async()=>{openModal('notificationsModal');try{await loadNotificationsPanel();}catch(e){$('#notificationStatus').textContent=e.message;}});
 $('#saveNotificationPrefs').addEventListener('click',async()=>{
- const changes={};$('[data-pref]').forEach(x=>changes[x.dataset.pref]=x.checked);
+ const changes={};$$('[data-pref]').forEach(x=>changes[x.dataset.pref]=x.checked);
  $('#saveNotificationPrefs').disabled=true;
  try{await saveNotificationPreferences(changes);$('#notificationStatus').textContent='Bildirim tercihleri kaydedildi.';}
  catch(e){$('#notificationStatus').textContent=e.message;}
@@ -365,8 +365,8 @@ $('#applyFeature').addEventListener('click',async()=>{
 
 $('#uploadTop').addEventListener('click',()=>openModal('uploadModal'));
 $('#explore').addEventListener('click',()=>$('#grid').scrollIntoView({behavior:'smooth'}));
-$$('.category-tab').forEach(b=>b.addEventListener('click',async()=>{
- $('.category-tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');
+$$$('.category-tab').forEach(b=>b.addEventListener('click',async()=>{
+ $$('.category-tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');
  const category=b.dataset.category;
  $('#feedTitle').textContent=({all:'Videolar',film:'Filmler',live:'Canlı yayınlar',short:'Shorts',channel:'Kanallar'})[category]||'Videolar';
  await loadPublishedVideos(category);
@@ -417,7 +417,7 @@ async function loadPlayerDetails(){
  if(userIds.length){const {data}=await supabase.from('profiles').select('id,username,display_name').in('id',userIds);profiles=data||[];}
  const byId=Object.fromEntries(profiles.map(p=>[p.id,p]));
  $('#commentList').innerHTML=(comments.data||[]).map(c=>'<div class="comment"><b>'+escapeHtml(byId[c.user_id]?.display_name||byId[c.user_id]?.username||'FLAME kullanıcısı')+'</b><p>'+escapeHtml(c.content)+'</p>'+(Number.isInteger(c.video_timestamp_seconds)?'<button class="timestamp-jump" data-seconds="'+c.video_timestamp_seconds+'">'+formatTime(c.video_timestamp_seconds)+'</button>':'')+'</div>').join('')||'<p class="muted">Henüz yorum yok.</p>';
- $$('.chapter-jump,.timestamp-jump').forEach(b=>b.addEventListener('click',()=>{$('#player').currentTime=Number(b.dataset.seconds);$('#player').play().catch(()=>{});}));
+ $$$('.chapter-jump,.timestamp-jump').forEach(b=>b.addEventListener('click',()=>{$('#player').currentTime=Number(b.dataset.seconds);$('#player').play().catch(()=>{});}));
 }
 $('#likeVideo').addEventListener('click',async()=>{
  if(!selectedVideo)return;const {data:{user}}=await supabase.auth.getUser();if(!user){$('#commentStatus').textContent='Beğenmek için giriş yap.';return;}
@@ -449,11 +449,11 @@ $('#playerCaptions').addEventListener('change',()=>{
  const p=$('#player');p.querySelectorAll('track[data-flame]').forEach(t=>t.remove());
  if($('#playerCaptions').value){const t=document.createElement('track');t.kind='captions';t.src=$('#playerCaptions').value;t.label=$('#playerCaptions').selectedOptions[0].text;t.srclang='tr';t.default=true;t.dataset.flame='1';p.append(t);}
 });
-$$('.flame-questions button').forEach(b=>b.addEventListener('click',()=>{$('#flameQuestion').value=b.dataset.question;}));
+$$$('.flame-questions button').forEach(b=>b.addEventListener('click',()=>{$('#flameQuestion').value=b.dataset.question;}));
 $('#askFlame').addEventListener('click',()=>{$('#flameAnswer').textContent='FLAME video asistanı için yapay zekâ bağlantısı henüz kurulmadı.';});
 function filter(){
  const q=$('#search').value.toLocaleLowerCase('tr'),kind=$('.category-tab.active')?.dataset.category||'all';let count=0;
- $$('.video-card').forEach(c=>{const type=c.dataset.kind||'video';const ok=(kind==='all'||(kind==='film'&&type==='film')||(kind==='short'&&type==='short'))&&c.dataset.title.toLocaleLowerCase('tr').includes(q);c.style.display=ok?'':'none';if(ok)count++;});
+ $$$('.video-card').forEach(c=>{const type=c.dataset.kind||'video';const ok=(kind==='all'||(kind==='film'&&type==='film')||(kind==='short'&&type==='short'))&&c.dataset.title.toLocaleLowerCase('tr').includes(q);c.style.display=ok?'':'none';if(ok)count++;});
  $('#empty').style.display=count?'none':'block';
 }
 $('#search').addEventListener('input',filter);$('#searchBtn').addEventListener('click',filter);
@@ -466,7 +466,7 @@ async function loadPublishedVideos(category='all'){
   const {data,error}=await supabase.from('live_streams').select('id,title,description,playback_url,owner_id,channel_id,started_at').eq('status','live').order('started_at',{ascending:false}).limit(36);
   if(error){empty.style.display='block';empty.textContent='Canlı yayınlar yüklenemedi: '+error.message;return;}
   const rows=data||[];grid.innerHTML=rows.map(v=>'<article class="video-card" data-src="'+escapeHtml(v.playback_url||'')+'" data-title="'+escapeHtml(v.title)+'" data-kind="live" data-owner-id="'+v.owner_id+'" data-channel-id="'+v.channel_id+'"><div class="thumb"><div class="live-cover">CANLI</div></div><div class="video-meta"><div><p class="video-title">'+escapeHtml(v.title)+'</p><div class="video-sub">FLAME canlı yayını</div></div></div></article>').join('');
-  empty.style.display=rows.length?'none':'block';$$('.video-card').forEach(c=>c.addEventListener('click',()=>playCard(c)));return;
+  empty.style.display=rows.length?'none':'block';$$$('.video-card').forEach(c=>c.addEventListener('click',()=>playCard(c)));return;
  }
  if(category==='channel'){
   const {data,error}=await supabase.from('channels').select('id,name,handle,description,owner_id,avatar_url').order('created_at',{ascending:false}).limit(36);
@@ -485,7 +485,7 @@ async function loadPublishedVideos(category='all'){
  const videos=data||[];
  grid.innerHTML=videos.map(v=>'<article class="video-card" data-video-id="'+v.id+'" data-channel-id="'+v.channel_id+'" data-owner-id="'+v.owner_id+'" data-kind="'+v.content_type+'" data-src="'+escapeHtml(v.video_url||'')+'" data-title="'+escapeHtml(v.title)+'" data-description="'+escapeHtml(v.description||'')+'" data-poster="'+escapeHtml(v.thumbnail_url||'')+'"><div class="thumb">'+(v.thumbnail_url?'<img src="'+escapeHtml(v.thumbnail_url)+'" alt="">':'<div class="thumb-placeholder">FLAME</div>')+(v.content_type==='short'?'<span class="content-tag">SHORTS</span>':'')+'</div><div class="video-meta"><div><p class="video-title">'+escapeHtml(v.title)+'</p><div class="video-sub">'+new Date(v.published_at).toLocaleDateString('tr-TR')+' · '+escapeHtml(v.age_rating)+'</div></div></div></article>').join('');
  empty.style.display=videos.length?'none':'block';
- $$('.video-card').forEach(c=>c.addEventListener('click',()=>playCard(c)));
+ $$$('.video-card').forEach(c=>c.addEventListener('click',()=>playCard(c)));
 }
 $('#previewUpload').addEventListener('click',async()=>{
  const videoFile=$('#videoFile').files[0],thumbnailFile=$('#coverFile').files[0]||null;
