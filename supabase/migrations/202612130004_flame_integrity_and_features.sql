@@ -55,25 +55,32 @@ create trigger flame_dm_streak_after_message after insert on public.messages for
 drop policy if exists "Users send messages as themselves" on public.messages;
 drop policy if exists "Messages sender can send" on public.messages;
 drop policy if exists "messages sender insert" on public.messages;
+drop policy if exists "messages sender insert" on public.messages;
 create policy "messages sender insert" on public.messages for insert to authenticated
 with check(sender_id=auth.uid() and not public.flame_is_blocked(sender_id,recipient_id) and not public.flame_is_feature_disabled(sender_id,'messages'));
 
 drop policy if exists "Signed-in users write comments" on public.comments;
+drop policy if exists "Signed-in users write comments" on public.comments;
 create policy "Signed-in users write comments" on public.comments for insert to authenticated
 with check(user_id=auth.uid() and not public.flame_is_feature_disabled(user_id,'comments'));
+drop policy if exists "Users delete own comments" on public.comments;
 drop policy if exists "Users delete own comments" on public.comments;
 create policy "Users delete own comments" on public.comments for delete to authenticated
 using(user_id=auth.uid() or exists(select 1 from public.family_links f where f.child_id=comments.user_id and f.adult_id=auth.uid() and f.status='active'));
 drop policy if exists "video likes self insert" on public.video_likes;
+drop policy if exists "video likes self insert" on public.video_likes;
 create policy "video likes self insert" on public.video_likes for insert to authenticated
 with check(user_id=auth.uid() and not public.flame_is_feature_disabled(user_id,'likes'));
+drop policy if exists "Owners upload videos" on public.videos;
 drop policy if exists "Owners upload videos" on public.videos;
 create policy "Owners upload videos" on public.videos for insert to authenticated
 with check(owner_id=auth.uid() and not public.flame_is_feature_disabled(owner_id,'uploads'));
 drop policy if exists "FLAME users upload own media" on storage.objects;
+drop policy if exists "FLAME users upload own media" on storage.objects;
 create policy "FLAME users upload own media" on storage.objects for insert to authenticated
 with check(bucket_id='flame-media' and (storage.foldername(name))[1]=(select auth.uid())::text and not public.flame_is_feature_disabled(auth.uid(),'uploads'));
 
+drop policy if exists "channel posts public read" on public.channel_posts;
 drop policy if exists "channel posts public read" on public.channel_posts;
 create policy "channel posts public read" on public.channel_posts for select to anon,authenticated
 using(visibility='public' or owner_id=auth.uid() or (visibility='followers' and exists(select 1 from public.subscriptions s where s.channel_id=channel_posts.channel_id and s.subscriber_id=auth.uid())));
@@ -130,17 +137,24 @@ drop policy if exists "group members read own groups" on public.chat_group_membe
 drop policy if exists "groups member read" on public.chat_groups;
 drop policy if exists "group messages member read" on public.chat_group_messages;
 drop policy if exists "group messages member send" on public.chat_group_messages;
+drop policy if exists "group members read own groups" on public.chat_group_members;
 create policy "group members read own groups" on public.chat_group_members for select to authenticated using(user_id=auth.uid() or public.flame_is_group_member(group_id));
+drop policy if exists "groups member read" on public.chat_groups;
 create policy "groups member read" on public.chat_groups for select to authenticated using(owner_id=auth.uid() or public.flame_is_group_member(id));
+drop policy if exists "group messages member read" on public.chat_group_messages;
 create policy "group messages member read" on public.chat_group_messages for select to authenticated using(public.flame_is_group_member(group_id));
+drop policy if exists "group messages member send" on public.chat_group_messages;
 create policy "group messages member send" on public.chat_group_messages for insert to authenticated with check(sender_id=auth.uid() and public.flame_is_group_member(group_id));
 
 drop policy if exists "watch rooms members" on public.watch_together_rooms;
 drop policy if exists "watch room members" on public.watch_together_members;
+drop policy if exists "watch rooms members" on public.watch_together_rooms;
 create policy "watch rooms members" on public.watch_together_rooms for select to authenticated using(owner_id=auth.uid() or public.flame_is_watch_room_member(id));
+drop policy if exists "watch room members" on public.watch_together_members;
 create policy "watch room members" on public.watch_together_members for select to authenticated using(user_id=auth.uid() or public.flame_owns_watch_room(room_id));
 
 drop policy if exists "family adult invite" on public.family_links;
+drop policy if exists "family child creates pending link" on public.family_links;
 create policy "family child creates pending link" on public.family_links for insert to authenticated with check(child_id=auth.uid() and status='pending');
 create or replace function public.flame_guard_family_activation()
 returns trigger language plpgsql set search_path=public as $$
@@ -152,34 +166,48 @@ begin
 end; $$;
 drop trigger if exists flame_guard_family_activation on public.family_links;
 create trigger flame_guard_family_activation before update on public.family_links for each row execute function public.flame_guard_family_activation();
+drop policy if exists "family controls adult manage" on public.family_controls;
 create policy "family controls adult manage" on public.family_controls for all to authenticated
 using(exists(select 1 from public.family_links f where f.child_id=child_id and f.adult_id=auth.uid() and f.status='active'))
 with check(exists(select 1 from public.family_links f where f.child_id=child_id and f.adult_id=auth.uid() and f.status='active'));
+drop policy if exists "family time request adult decide" on public.family_time_requests;
 create policy "family time request adult decide" on public.family_time_requests for update to authenticated
 using(exists(select 1 from public.family_links f where f.child_id=child_id and f.adult_id=auth.uid() and f.status='active'))
 with check(exists(select 1 from public.family_links f where f.child_id=child_id and f.adult_id=auth.uid() and f.status='active'));
+drop policy if exists "family invite child read" on public.family_invites;
 create policy "family invite child read" on public.family_invites for select to authenticated using(child_id=auth.uid() or adult_id=auth.uid());
+drop policy if exists "family invite child create" on public.family_invites;
 create policy "family invite child create" on public.family_invites for insert to authenticated with check(child_id=auth.uid());
 
+drop policy if exists "email outbox recipient read" on public.email_outbox;
 create policy "email outbox recipient read" on public.email_outbox for select to authenticated using(recipient_id=auth.uid());
+drop policy if exists "ads owner update" on public.platform_ads;
 create policy "ads owner update" on public.platform_ads for update to authenticated using(owner_id=auth.uid()) with check(owner_id=auth.uid());
+drop policy if exists "ad events self insert" on public.ad_events;
 create policy "ad events self insert" on public.ad_events for insert to authenticated with check(user_id=auth.uid() or user_id is null);
+drop policy if exists "roles founder manage" on public.platform_roles;
 create policy "roles founder manage" on public.platform_roles for all to authenticated using(exists(select 1 from public.profiles p where p.id=auth.uid() and p.is_founder)) with check(exists(select 1 from public.profiles p where p.id=auth.uid() and p.is_founder));
+drop policy if exists "moderation actions authorized insert" on public.moderation_actions;
 create policy "moderation actions authorized insert" on public.moderation_actions for insert to authenticated
 with check(moderator_id=auth.uid() and (exists(select 1 from public.profiles p where p.id=auth.uid() and p.is_founder) or exists(select 1 from public.platform_roles r where r.user_id=auth.uid() and r.role_key in ('candidate_moderator','senior_moderator','developer','channel_moderator'))));
 
+drop policy if exists "video owner manage chapters" on public.video_chapters;
 create policy "video owner manage chapters" on public.video_chapters for all to authenticated
 using(exists(select 1 from public.videos v where v.id=video_id and v.owner_id=auth.uid()))
 with check(exists(select 1 from public.videos v where v.id=video_id and v.owner_id=auth.uid()));
+drop policy if exists "video owner manage captions" on public.video_captions;
 create policy "video owner manage captions" on public.video_captions for all to authenticated
 using(exists(select 1 from public.videos v where v.id=video_id and v.owner_id=auth.uid()))
 with check(exists(select 1 from public.videos v where v.id=video_id and v.owner_id=auth.uid()));
+drop policy if exists "video owner manage dubs" on public.video_dubs;
 create policy "video owner manage dubs" on public.video_dubs for all to authenticated
 using(exists(select 1 from public.videos v where v.id=video_id and v.owner_id=auth.uid()))
 with check(exists(select 1 from public.videos v where v.id=video_id and v.owner_id=auth.uid()));
+drop policy if exists "video owner manage polls" on public.video_polls;
 create policy "video owner manage polls" on public.video_polls for all to authenticated
 using(exists(select 1 from public.videos v where v.id=video_id and v.owner_id=auth.uid()))
 with check(exists(select 1 from public.videos v where v.id=video_id and v.owner_id=auth.uid()));
+drop policy if exists "poll owner manage options" on public.video_poll_options;
 create policy "poll owner manage options" on public.video_poll_options for all to authenticated
 using(exists(select 1 from public.video_polls p join public.videos v on v.id=p.video_id where p.id=poll_id and v.owner_id=auth.uid()))
 with check(exists(select 1 from public.video_polls p join public.videos v on v.id=p.video_id where p.id=poll_id and v.owner_id=auth.uid()));
