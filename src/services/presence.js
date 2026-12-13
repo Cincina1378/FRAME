@@ -7,7 +7,11 @@ let running = false;
 export async function sendPresenceHeartbeat() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user || document.visibilityState !== "visible") return;
-  await supabase.from("profiles").update({ last_seen_at: new Date().toISOString() }).eq("id", user.id);
+  const { error } = await supabase.from("user_presence").upsert({
+    user_id: user.id,
+    last_seen_at: new Date().toISOString()
+  }, { onConflict: "user_id" });
+  if (error) throw error;
 }
 
 export function startPresence() {
