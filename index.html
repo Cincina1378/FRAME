@@ -122,7 +122,8 @@ $('#authSend').addEventListener('click',async()=>{
  const email=$('#authEmail').value.trim().toLowerCase();
  const password=$('#authPassword').value;
  if(!/^[a-z0-9_]{3,32}$/.test(username)){$('#authStatus').textContent='Kullanıcı adı 3–32 karakter olmalı; yalnızca İngilizce harf, rakam ve alt çizgi kullan.';return;}
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){$('#authStatus').textContent='Geçerli bir e-posta adresi yaz.';return;}
+ if(authMode==='signup'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){$('#authStatus').textContent='Hesap oluşturmak için geçerli bir e-posta adresi yaz.';return;}
+ if(authMode==='login'&&email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){$('#authStatus').textContent='E-posta adresi geçerli değil.';return;}
  if(password.length<8){$('#authStatus').textContent='Şifre en az 8 karakter olmalı.';return;}
  $('#authSend').disabled=true;$('#authStatus').textContent=authMode==='signup'?'Hesap oluşturuluyor…':'Giriş yapılıyor…';
  try{
