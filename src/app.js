@@ -89,9 +89,11 @@ let adminProfiles=[];
 $('#openAdminPanel').addEventListener('click',async()=>{closeModal('accountModal');openModal('adminModal');await loadAdminPanel();});
 async function loadAdminPanel(){
  $('#adminStatus').textContent='';$('#adminUsers').textContent='Hesaplar yükleniyor…';
- const {data,error}=await supabase.from('profiles').select('id,username,display_name,is_founder,is_verified,is_developer,last_seen_at').order('created_at',{ascending:true}).limit(500);
+ const {data,error}=await supabase.from('profiles').select('id,username,display_name,is_founder,is_verified,is_developer').order('created_at',{ascending:true}).limit(500);
  if(error){$('#adminUsers').textContent='Hesaplar yüklenemedi: '+error.message;return;}
- adminProfiles=data||[];renderAdminUsers();
+ const {data:presence}=await supabase.from('user_presence').select('user_id,last_seen_at');
+ const seen=Object.fromEntries((presence||[]).map(x=>[x.user_id,x.last_seen_at]));
+ adminProfiles=(data||[]).map(p=>({...p,last_seen_at:seen[p.id]||null}));renderAdminUsers();
  const now=Date.now(),active=adminProfiles.filter(p=>p.last_seen_at&&now-Date.parse(p.last_seen_at)<5*60*1000).length;
  $('#activeCount').textContent=active;$('#offlineCount').textContent=adminProfiles.length-active;$('#totalCount').textContent=adminProfiles.length; 
  const {data:logs,error:logError}=await supabase.from('flame_admin_audit_log').select('action,details,created_at').order('created_at',{ascending:false}).limit(8);
