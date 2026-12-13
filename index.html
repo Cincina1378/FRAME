@@ -78,7 +78,7 @@ main{min-width:0;padding:22px clamp(18px,3vw,46px) 70px;max-width:1800px;margin:
 <script type="module">
 import { supabase } from './src/lib/supabase.js';
 import { getRememberedAccounts, rememberAccount, forgetAccount } from './src/services/device-accounts.js';
-import { startPresence } from './src/services/presence.js';
+import { startPresence, stopPresence } from './src/services/presence.js';
 const $=s=>document.querySelector(s);const $$=s=>document.querySelectorAll(s);
 function openModal(id){$('#'+id).classList.add('show')}function closeModal(id){$('#'+id).classList.remove('show')}
 $$('[data-close]').forEach(b=>b.addEventListener('click',()=>closeModal(b.dataset.close)));
@@ -114,7 +114,7 @@ async function renderAccount(session){
   $('#accountBtn').textContent=label.length>12?label.slice(0,11)+'…':label;
   $('#accountBtn').title='Hesabım';$('#openAdminPanel').hidden=!profile?.is_founder;
   startPresence();
- }else{$('#accountBtn').textContent='Giriş yap';$('#accountBtn').title='FLAME hesabına giriş yap';$('#openAdminPanel').hidden=true;}
+ }else{stopPresence();$('#accountBtn').textContent='Giriş yap';$('#accountBtn').title='FLAME hesabına giriş yap';$('#openAdminPanel').hidden=true;}
 }
 $('#accountBtn').addEventListener('click',async()=>{const {data:{session}}=await supabase.auth.getSession();await renderAccount(session);if(!session)setMode('login');openModal('accountModal')});
 $('#authSend').addEventListener('click',async()=>{
