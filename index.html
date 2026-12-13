@@ -40,7 +40,7 @@
 <a class="nav-item" href="#videos"><span class="nav-ico" data-icon="channels"></span><span class="nav-text">Oyun</span></a>
 </aside>
 <main>
-<section class="welcome"><div class="welcome-content"><div class="eyebrow">FLAME</div><h1>İzle. Keşfet. Paylaş.</h1><p>Videolar, canlı yayınlar, Shorts ve kanallar tek platformda.</p><button class="cta" id="explore">Videoları keşfet</button></div><div class="logo-cover-embed"><iframe title="FLAME resmî logosu" src="https://www.canva.com/design/DAHdne1C9wI/view?embed" loading="lazy" allowfullscreen></iframe></div></section>
+<section class="welcome"><div class="welcome-content"><div class="eyebrow">FLAME</div><h1>İzle. Keşfet. Paylaş.</h1><p>Videolar, canlı yayınlar, Shorts ve kanallar tek platformda.</p><button class="cta" id="explore">Videoları keşfet</button></div><div class="logo-cover-embed"><img src="https://design.canva.ai/iOUPa0BQHOt1-sl" alt="FLAME resmî Canva logosu" loading="eager"></div></section>
 
 
 <div class="stories-strip" id="storiesFeed" aria-label="Hikâyeler"></div>
@@ -59,11 +59,18 @@
 <div class="notice"><b>FLAME <i class="verified">✓</i></b><br>FLAME platformunun resmî hesabı. Kapak görseli sabittir; hesap adı yönetim kurallarına göre düzenlenebilir.<br><span class="muted">İlk kayıt olan hesap, sunucuda tek seferlik kurucu olarak atanır.</span></div>
 </main></div>
 <div id="familyWatchBanner" class="family-watch-banner" hidden>Ailen seni izliyor</div>
-<div class="modal" id="messagesModal"><div class="dialog" style="max-width:760px"><div class="dialog-head"><h2>Mesajlar</h2><button class="close" data-close="messagesModal">×</button></div>
-<div class="form-row"><label>Kullanıcı adı</label><div class="comment-compose"><input id="messageUsername" placeholder="@kullanici"><button class="action" id="openConversation">Sohbeti aç</button></div></div>
-<div id="messageStreak" class="notice" hidden></div><div id="messageList" class="message-list">Bir kullanıcı seçerek sohbete başla.</div>
-<div class="section-head"><h3>Grup sohbeti oluştur</h3></div><input id="groupTitle" placeholder="Grup adı"><input id="groupMembers" placeholder="Üye kullanıcı adları, virgülle ayır"><button class="action secondary" id="createGroup">Grup oluştur</button><div id="groupList" class="group-list"></div>
-<div class="comment-compose"><input id="messageText" maxlength="10000" placeholder="Mesaj yaz"><button class="action" id="sendMessage">Gönder</button></div><p id="messageStatus" class="muted"></p></div></div>
+<div class="modal" id="messagesModal"><div class="dialog dm-dialog"><div class="dm-topbar"><div class="dm-title">Mesajlar</div><button class="close" data-close="messagesModal" aria-label="Kapat">×</button></div>
+<div class="dm-layout">
+<aside class="dm-inbox"><div class="dm-inbox-head"><h3>Sohbetler</h3><button id="newDmButton" class="dm-new" title="Yeni mesaj">＋</button></div>
+<div class="dm-search"><input id="dmSearch" placeholder="Sohbetlerde ara"></div>
+<div class="dm-new-user"><input id="messageUsername" placeholder="Kullanıcı adı yaz (@...)"><button id="openConversation">Aç</button></div>
+<div id="dmConversationList" class="dm-conversation-list"><div class="dm-empty">Henüz sohbet yok.</div></div>
+<div class="dm-group-tools"><input id="groupTitle" placeholder="Grup adı"><input id="groupMembers" placeholder="Üye kullanıcı adları, virgülle"><button id="createGroup" class="dm-group-create">Grup oluştur</button><div id="groupList" class="group-list"></div></div>
+</aside>
+<section class="dm-chat"><div id="dmChatHeader" class="dm-chat-header"><div class="dm-avatar">F</div><div><b>FLAME Mesajlar</b><small>Bir sohbet seç veya kullanıcı adıyla başlat</small></div></div>
+<div id="messageStreak" class="dm-streak" hidden></div><div id="messageList" class="dm-message-list"><div class="dm-welcome"><div class="dm-welcome-mark">F</div><h3>Mesajların burada</h3><p>Bir sohbet seçerek mesajlaşmaya başla.</p></div></div>
+<div class="dm-composer"><label class="dm-attach" for="messageAttachment" title="Fotoğraf veya video ekle">＋</label><input id="messageAttachment" type="file" accept="image/*,video/mp4,video/webm,video/quicktime" hidden><textarea id="messageText" maxlength="10000" rows="1" placeholder="Mesaj yaz..." disabled></textarea><button id="sendMessage" disabled>Gönder</button></div><p id="messageStatus" class="dm-status"></p></section>
+</div></div></div>
 <div class="modal" id="notificationsModal"><div class="dialog" style="max-width:680px"><div class="dialog-head"><h2>Bildirimler ve e-posta ayarları</h2><button class="close" data-close="notificationsModal">×</button></div>
 <div id="notificationList" class="notice">Bildirimler yükleniyor…</div><div id="notificationPrefs" class="preferences-list"></div><button class="action" id="saveNotificationPrefs">Ayarları kaydet</button><p id="notificationStatus" class="muted"></p></div></div>
 <div class="modal" id="familyModal"><div class="dialog" style="max-width:760px"><div class="dialog-head"><h2>Aile Merkezi</h2><button class="close" data-close="familyModal">×</button></div>
