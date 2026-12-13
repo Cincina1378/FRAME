@@ -65,3 +65,7 @@ main{min-width:0;padding:22px clamp(18px,3vw,46px) 70px;max-width:1800px;margin:
 .family-link-row,.family-invite-row{display:flex;gap:9px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid #333}
 .family-invite-row input{background:#111;color:#fff;border:1px solid #444;border-radius:8px;padding:8px;width:110px}
 @media(max-width:600px){.preferences-list{grid-template-columns:1fr}.message-list{height:250px}}
+
+.group-list{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.group-list-item{background:#262626;border:1px solid #444;color:#eee;border-radius:8px;padding:8px 12px}
+#groupTitle,#groupMembers{width:100%;background:#111;color:#fff;border:1px solid #444;border-radius:8px;padding:10px;margin:5px 0}
