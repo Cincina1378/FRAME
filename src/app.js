@@ -428,6 +428,15 @@ async function loadPlayerDetails(){
  $('#subscribeChannel').textContent=subscription.data?'Abone olundu':'Abone ol';
  $('#subscribeChannel').dataset.subscribed=subscription.data?'true':'false';
  $('#playerChapters').innerHTML=(chapters.data||[]).map(c=>'<button class="chapter-jump" data-seconds="'+c.start_seconds+'">'+formatTime(c.start_seconds)+' · '+escapeHtml(c.title)+'</button>').join('')||'Bölüm yok.';
+ const {data:polls}=await supabase.from('video_polls').select('id,question').eq('video_id',selectedVideo.id).limit(1);
+ const poll=polls?.[0];const pollPanel=$('#videoPollPanel');
+ if(poll){
+  const {data:options}=await supabase.from('video_poll_options').select('id,option_text').eq('poll_id',poll.id).order('sort_order');
+  const {data:myVote}=user?await supabase.from('video_poll_votes').select('option_id').eq('poll_id',poll.id).eq('user_id',user.id).maybeSingle():{data:null};
+  pollPanel.hidden=false;pollPanel.innerHTML='<h3>'+escapeHtml(poll.question)+'</h3>'+(options||[]).map(o=>'<label class="poll-option"><input type="radio" name="flamePollOption" value="'+o.id+'" '+(myVote?.option_id===o.id?'checked':'')+' '+(myVote?'disabled':'')+'><span>'+escapeHtml(o.option_text)+'</span></label>').join('')+(myVote?'<p class="muted">Oyunu kullandın.</p>':'<button class="action secondary" id="voteInPoll">Oy ver</button>');
+  $('#voteInPoll')?.addEventListener('click',async()=>{const selected=$('input[name="flamePollOption"]:checked');if(!user){$('#commentStatus').textContent='Ankete katılmak için giriş yap.';return;}if(!selected){$('#commentStatus').textContent='Bir seçenek seç.';return;}const {error}=await supabase.from('video_poll_votes').upsert({poll_id:poll.id,option_id:selected.value,user_id:user.id},{onConflict:'poll_id,user_id'});if(error)$('#commentStatus').textContent=error.message;else await loadPlayerDetails();});
+ }else{pollPanel.hidden=true;pollPanel.innerHTML='';}
+
  $('#playerDubs').innerHTML='<option value="">Orijinal ses</option>'+(dubs.data||[]).map(d=>'<option value="'+escapeHtml(d.audio_url)+'">'+escapeHtml(d.language_code)+'</option>').join('');
  $('#playerCaptions').innerHTML='<option value="">Kapalı</option>'+(captions.data||[]).map(c=>'<option value="'+escapeHtml(c.caption_url)+'">'+escapeHtml(c.language_code)+'</option>').join('');
  const userIds=[...new Set((comments.data||[]).map(c=>c.user_id))];let profiles=[];
@@ -510,9 +519,36 @@ $('#previewUpload').addEventListener('click',async()=>{
  const button=$('#previewUpload');button.disabled=true;button.textContent='Yükleniyor…';$('#uploadStatus').textContent='Video güvenli depolamaya aktarılıyor…';
  try{
   const row=await publishVideo({videoFile,thumbnailFile,title:$('#videoName').value,description:$('#videoDesc').value,contentType:$('#videoType').value,ageRating:$('#videoAge').value});
-  $('#uploadStatus').textContent='“'+row.title+'” FLAME’de yayınlandı.';
+  const warnings=[];
+  const chapterLines=$('#videoChapters').value.split('\n').map(x=>x.trim()).filter(Boolean);
+  if(chapterLines.length){
+   const chapters=chapterLines.map(line=>{const match=line.match(/^(?:(\d+):)?(\d{1,2}):(\d{2})\s+(.+)$/);if(!match)throw new Error('Bölüm biçimi hatalı: '+line);const h=Number(match[1]||0),m=Number(match[2]),s=Number(match[3]);return {start_seconds:h*3600+m*60+s,title:match[4]};});
+   try{await saveChapters(row.id,chapters);}catch(e){warnings.push('Bölümler: '+e.message);}
+  }
+  const {data:{user:creator}}=await supabase.auth.getUser();
+  async function uploadCreatorAsset(file,folder){
+   if(!file)return null;
+   const ext=(file.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,8);
+   const path=creator.id+'/'+folder+'/'+crypto.randomUUID()+'.'+ext;
+   const {error}=await supabase.storage.from('flame-media').upload(path,file,{contentType:file.type,upsert:false});
+   if(error)throw error;
+   return supabase.storage.from('flame-media').getPublicUrl(path).data.publicUrl;
+  }
+  if($('#captionFile').files[0]){
+   try{const url=await uploadCreatorAsset($('#captionFile').files[0],'captions');await addCaption(row.id,$('#captionLanguage').value.trim()||'tr',url,false);}
+   catch(e){warnings.push('Altyazı: '+e.message);}
+  }
+  if($('#dubFile').files[0]){
+   try{const url=await uploadCreatorAsset($('#dubFile').files[0],'dubs');await addDub(row.id,$('#dubLanguage').value.trim()||'tr',url,'creator_upload');}
+   catch(e){warnings.push('Seslendirme: '+e.message);}
+  }
+  if($('#pollQuestion').value.trim()){
+   try{const options=$('#pollOptions').value.split('\n').map(x=>x.trim()).filter(Boolean);await createVideoPoll(row.id,$('#pollQuestion').value.trim(),options);}
+   catch(e){warnings.push('Anket: '+e.message);}
+  }
+  $('#uploadStatus').textContent='“'+row.title+'” FLAME’de yayınlandı.'+(warnings.length?' Ek işlemler: '+warnings.join(' · '):'');
   $('#videoFile').value='';$('#coverFile').value='';$('#videoName').value='';$('#videoDesc').value='';
-  $('#videoPreview').textContent='Video önizlemesi';$('#coverPreview').textContent='Kapak fotoğrafı önizlemesi';$('#videoType').value='video';$('#videoAge').value='general';
+  $('#videoPreview').textContent='Video önizlemesi';$('#coverPreview').textContent='Kapak fotoğrafı önizlemesi';$('#videoType').value='video';$('#videoAge').value='general';$('#videoChapters').value='';$('#captionFile').value='';$('#captionLanguage').value='';$('#dubFile').value='';$('#dubLanguage').value='';$('#pollQuestion').value='';$('#pollOptions').value='';
   await loadPublishedVideos();loadStoriesFeed();
  }catch(error){$('#uploadStatus').textContent=error.message||'Video yayınlanamadı.';}
  finally{button.disabled=false;button.textContent='Videoyu yayınla';}
