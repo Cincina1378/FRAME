@@ -119,7 +119,7 @@ $('#authSend').addEventListener('click',async()=>{
  }
 });
 $('#authSignOut').addEventListener('click',async()=>{const {error}=await supabase.auth.signOut();if(error){$('#signedInText').textContent='Çıkış yapılamadı: '+error.message;return;}await renderAccount(null);setMode('login');$('#authEmail').value='';closeModal('accountModal')});
-supabase.auth.onAuthStateChange((_event,session)=>{renderAccount(session)});
+supabase.auth.onAuthStateChange((_event,session)=>{queueMicrotask(()=>renderAccount(session))});
 (async()=>{const {data:{session}}=await supabase.auth.getSession();await renderAccount(session)})();
 $('#uploadTop').addEventListener('click',()=>openModal('uploadModal'));
 $('#explore').addEventListener('click',()=>$('#grid').scrollIntoView({behavior:'smooth'}));
