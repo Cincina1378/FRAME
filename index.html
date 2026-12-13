@@ -55,13 +55,14 @@ main{min-width:0;padding:22px clamp(18px,3vw,46px) 70px;max-width:1800px;margin:
 
 
 <div class="section-head"><h2>Videolar</h2><span class="muted">Topluluk içerikleri</span></div>
-<section class="empty" id="grid" style="display:block;padding:42px 20px;border:1px dashed #414141;border-radius:16px;text-align:center"><h2>Henüz video yok</h2><p class="muted">FLAME topluluğuna ilk videoyu sen yükleyebilirsin.</p></section>
+<section class="grid" id="grid"></section>
+<section class="empty" id="noVideos" style="display:block;padding:42px 20px;border:1px dashed #414141;border-radius:16px;text-align:center"><h2>Henüz video yok</h2><p class="muted">FLAME topluluğuna ilk videoyu sen yükleyebilirsin.</p></section>
 <div class="empty" id="empty">Bu aramada veya kategoride video bulunamadı.</div>
 <div class="section-head" style="margin-top:38px"><h2>FLAME resmî kanalı</h2><span class="muted">Kurucu platform hesabı</span></div>
 <div class="notice"><b>FLAME <i class="verified">✓</i></b><br>FLAME platformunun resmî hesabı. Kapak görseli sabittir; hesap adı yönetim kurallarına göre düzenlenebilir.<br><span class="muted">Not: Bu ekrandaki kanal görünümü önizlemedir; gerçek ilk kayıt/hesap sahipliği henüz sunucuya bağlanmadı.</span></div>
 </main></div>
 <div class="modal" id="playerModal"><div class="dialog"><div class="dialog-head"><h2 id="playerTitle">Video</h2><button class="close" data-close="playerModal">×</button></div><video class="player" id="player" controls playsinline preload="metadata"></video><div class="player-info"><h2 id="playerInfoTitle"></h2><p class="muted">FLAME örnek videosu · Video kaynağı harici demo içeriktir.</p></div></div></div>
-<div class="modal" id="uploadModal"><div class="dialog"><div class="dialog-head"><h2>Video yükle</h2><button class="close" data-close="uploadModal">×</button></div><div class="notice">Bu sürümde dosyalar yalnızca bu cihazda önizlenir. Kalıcı video yayını, hesap oturumu ve sunucu depolaması henüz bağlı değildir. Yükle düğmesi gerçek sunucuya gönderim yapmaz.</div><div class="form-row"><label>Video dosyası</label><input id="videoFile" type="file" accept="video/*"></div><div class="form-row"><label>Video başlığı</label><input id="videoName" maxlength="100" placeholder="Videonun başlığı"></div><div class="form-row"><label>Açıklama</label><textarea id="videoDesc" rows="3" placeholder="Videonu anlat..."></textarea></div><div class="form-row"><label>Kapak fotoğrafı (isteğe bağlı)</label><input id="coverFile" type="file" accept="image/*"></div><div class="upload-preview"><div class="preview-box" id="videoPreview">Video önizlemesi</div><div class="preview-box" id="coverPreview">Kapak fotoğrafı önizlemesi</div></div><div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px"><button class="action secondary" data-close="uploadModal">Kapat</button><button class="action" id="previewUpload">Önizlemeyi hazırla</button></div><p class="muted" id="uploadStatus"></p></div></div>
+<div class="modal" id="uploadModal"><div class="dialog"><div class="dialog-head"><h2>Video yükle</h2><button class="close" data-close="uploadModal">×</button></div><div class="notice">Videolar FLAME sunucusuna yüklenir. Ücretsiz depolama sınırı: video başına 50 MB. Desteklenen biçimler: MP4, WebM ve MOV. Yayınladığında video herkese açık olur.</div><div class="form-row"><label>Video dosyası</label><input id="videoFile" type="file" accept="video/*"></div><div class="form-row"><label>Video başlığı</label><input id="videoName" maxlength="100" placeholder="Videonun başlığı"></div><div class="form-row"><label>Açıklama</label><textarea id="videoDesc" rows="3" placeholder="Videonu anlat..."></textarea></div><div class="form-row"><label>Kapak fotoğrafı (isteğe bağlı)</label><input id="coverFile" type="file" accept="image/*"></div><div class="upload-preview"><div class="preview-box" id="videoPreview">Video önizlemesi</div><div class="preview-box" id="coverPreview">Kapak fotoğrafı önizlemesi</div></div><div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px"><button class="action secondary" data-close="uploadModal">Kapat</button><button class="action" id="previewUpload">Videoyu yayınla</button></div><p class="muted" id="uploadStatus"></p></div></div>
 <div class="modal" id="accountModal"><div class="dialog" style="max-width:460px"><div class="dialog-head"><h2 id="accountHeading">FLAME hesabına giriş yap</h2><button class="close" data-close="accountModal">×</button></div><div id="authForm"><div style="display:flex;gap:8px;margin-bottom:16px"><button class="action" id="loginMode" type="button">Giriş yap</button><button class="action secondary" id="signupMode" type="button">Hesap oluştur</button></div><div class="form-row"><label for="authUsername">Kullanıcı adı</label><input id="authUsername" maxlength="32" autocomplete="username" placeholder="ornek_kullanici" required></div><div class="form-row"><label for="authEmail">E-posta adresi</label><input id="authEmail" type="email" autocomplete="email" placeholder="ornek@mail.com" required></div><div class="form-row"><label for="authPassword">Şifre</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" maxlength="256" placeholder="En az 8 karakter" required></div><div class="form-row" id="displayNameRow" hidden><label for="authDisplayName">Görünen adın</label><input id="authDisplayName" maxlength="40" placeholder="FLAME'de görünecek adın"></div><div id="rememberedAccounts" class="notice" style="display:none;margin:12px 0"></div><button class="action" id="authSend" type="button" style="width:100%">Giriş yap</button><p class="muted" id="authStatus" role="status" aria-live="polite"></p></div><div id="signedInPanel" hidden><p id="signedInText"></p><div class="notice">Oturumun bu tarayıcıda korunur. Çıkış yapmadığın sürece FLAME'i tekrar açtığında hesabın yüklenir.</div><button class="action" id="openAdminPanel" type="button" hidden>Yönetim paneli</button><button class="action secondary" id="authSignOut" type="button">Çıkış yap</button></div></div></div>
 
 <div class="modal" id="adminModal"><div class="dialog" style="max-width:760px"><div class="dialog-head"><h2>FLAME Yönetim Paneli</h2><button class="close" data-close="adminModal">×</button></div>
@@ -79,6 +80,7 @@ main{min-width:0;padding:22px clamp(18px,3vw,46px) 70px;max-width:1800px;margin:
 import { supabase } from './src/lib/supabase.js';
 import { getRememberedAccounts, rememberAccount, forgetAccount } from './src/services/device-accounts.js';
 import { startPresence, stopPresence } from './src/services/presence.js';
+import { publishVideo } from './src/services/video-upload.js';
 const $=s=>document.querySelector(s);const $$=s=>document.querySelectorAll(s);
 function openModal(id){$('#'+id).classList.add('show')}function closeModal(id){$('#'+id).classList.remove('show')}
 $$('[data-close]').forEach(b=>b.addEventListener('click',()=>closeModal(b.dataset.close)));
@@ -203,6 +205,28 @@ $('#search').addEventListener('input',filter);$('#searchBtn').addEventListener('
 let videoUrl='',coverUrl='';
 $('#videoFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;if(videoUrl)URL.revokeObjectURL(videoUrl);videoUrl=URL.createObjectURL(f);$('#videoPreview').innerHTML='';const v=document.createElement('video');v.controls=true;v.src=videoUrl;$('#videoPreview').append(v);});
 $('#coverFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;if(coverUrl)URL.revokeObjectURL(coverUrl);coverUrl=URL.createObjectURL(f);$('#coverPreview').innerHTML='';const img=document.createElement('img');img.src=coverUrl;img.alt='Seçilen kapak';$('#coverPreview').append(img);});
-$('#previewUpload').addEventListener('click',()=>{if(!$('#videoFile').files[0]){$('#uploadStatus').textContent='Önce bir video dosyası seç.';return}$('#uploadStatus').textContent='Önizleme hazır: '+$('#videoName').value+' — Dosya yalnızca bu cihazda görüntüleniyor; kalıcı olarak yayınlanmadı.';});
+async function loadPublishedVideos(){
+ const grid=$('#grid'),empty=$('#noVideos');
+ const {data,error}=await supabase.from('videos').select('id,title,description,video_url,thumbnail_url,owner_id,published_at').eq('visibility','public').not('published_at','is',null).order('published_at',{ascending:false}).limit(36);
+ if(error){empty.style.display='block';empty.innerHTML='<h2>Videolar yüklenemedi</h2><p class="muted">'+escapeHtml(error.message)+'</p>';return;}
+ const videos=data||[];
+ grid.innerHTML=videos.map(v=>'<article class="video-card" data-src="'+escapeHtml(v.video_url||'')+'" data-title="'+escapeHtml(v.title)+'" data-poster="'+escapeHtml(v.thumbnail_url||'')+'"><div class="thumb">'+(v.thumbnail_url?'<img src="'+escapeHtml(v.thumbnail_url)+'" alt="">':'<div style="height:100%;display:grid;place-items:center;color:#777">FLAME</div>')+'</div><div class="video-meta"><span class="avatar">F</span><div><p class="video-title">'+escapeHtml(v.title)+'</p><div class="video-sub">FLAME kullanıcısı · '+new Date(v.published_at).toLocaleDateString('tr-TR')+'</div></div></div></article>').join('');
+ empty.style.display=videos.length?'none':'block';
+ $('.video-card').forEach(c=>c.addEventListener('click',()=>playCard(c)));
+}
+$('#previewUpload').addEventListener('click',async()=>{
+ const videoFile=$('#videoFile').files[0],thumbnailFile=$('#coverFile').files[0]||null;
+ if(!videoFile){$('#uploadStatus').textContent='Önce bir video dosyası seç.';return;}
+ const button=$('#previewUpload');button.disabled=true;button.textContent='Yükleniyor…';$('#uploadStatus').textContent='Video güvenli depolamaya aktarılıyor…';
+ try{
+  const row=await publishVideo({videoFile,thumbnailFile,title:$('#videoName').value,description:$('#videoDesc').value});
+  $('#uploadStatus').textContent='“'+row.title+'” FLAME’de yayınlandı.';
+  $('#videoFile').value='';$('#coverFile').value='';$('#videoName').value='';$('#videoDesc').value='';
+  $('#videoPreview').textContent='Video önizlemesi';$('#coverPreview').textContent='Kapak fotoğrafı önizlemesi';
+  await loadPublishedVideos();
+ }catch(error){$('#uploadStatus').textContent=error.message||'Video yayınlanamadı.';}
+ finally{button.disabled=false;button.textContent='Videoyu yayınla';}
+});
+loadPublishedVideos();
 </script>
 </body></html>
