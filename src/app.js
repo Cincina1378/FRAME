@@ -13,11 +13,13 @@ import { scheduleLive, createDevicePairCode } from './services/live.js';
 import { submitReport, listModerationQueue } from './services/moderation.js';
 import { recordRecapEvent, getAnnualRecap } from './services/recap.js';
 import { renderIcons, icon } from './components/icons.js';
-const $=s=>document.querySelector(s);const $$=s=>document.querySelectorAll(s);
+const $=s=>document.querySelector(s);const $=s=>document.querySelectorAll(s);
+const WATCH_KEY='flame.watch.seconds.'+new Date().toISOString().slice(0,10);
+let activeWatchSeconds=Number(localStorage.getItem(WATCH_KEY)||0);
 renderIcons();
 function openModal(id){$('#'+id).classList.add('show')}function closeModal(id){$('#'+id).classList.remove('show')}
 $$('[data-close]').forEach(b=>b.addEventListener('click',()=>closeModal(b.dataset.close)));
-$$('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)closeModal(m.id)}));
+$('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m&&!['breakReminder','familyTimeModal'].includes(m.id))closeModal(m.id)}));
 let authMode='login';
 function setMode(mode='login'){
  authMode='login';
@@ -36,7 +38,7 @@ function renderRememberedAccounts(){
  const root=$('#rememberedAccounts');const accounts=getRememberedAccounts();
  if(!accounts.length){root.style.display='none';root.innerHTML='';return;}
  root.style.display='block';
- root.innerHTML='<b>Bu cihazda kullanılan hesaplar</b>'+accounts.map(a=>'<button type="button" data-account-email="'+escapeHtml(a.email)+'" data-account-username="'+escapeHtml(a.username)+'" style="display:flex;width:100%;justify-content:space-between;align-items:center;background:#242424;border:0;border-radius:8px;padding:10px;margin-top:7px;color:white;text-align:left"><span>@'+escapeHtml(a.username)+'<small style="display:block;color:#aaa">'+escapeHtml(a.email)+'</small></span><span>Seç</span></button>').join('');
+ root.innerHTML='<b>Bu cihazda kullanılan hesaplar</b>'+accounts.map(a=>'<button type="button" data-account-email="'+escapeHtml(a.email)+'" data-account-username="'+escapeHtml(a.username)+'" style="display:flex;width:100%;justify-content:space-between;align-items:center;background:#242424;border:0;border-radius:8px;padding:10px;margin-top:7px;color:white;text-align:left"><span>@'+escapeHtml(a.username)+'<small style="display:block;color:#aaa">'+escapeHtml(a.email)+'</small></span><span>Giriş yap</span></button>').join('');
  root.querySelectorAll('[data-account-email]').forEach(b=>b.addEventListener('click',()=>{$('#authUsername').value=b.dataset.accountUsername;$('#authEmail').value=b.dataset.accountEmail;$('#authPassword').focus();}));
 }
 $('#loginMode').addEventListener('click',()=>setMode('login'));
@@ -183,9 +185,10 @@ async function refreshFamilyStatus(){
   const today=new Date().toISOString().slice(0,10);
   const {data:usage}=await supabase.from('family_usage_daily').select('active_seconds').eq('child_id',user.id).eq('usage_date',today).maybeSingle();
   if((usage?.active_seconds||0)>=control.daily_limit_minutes*60){
-   $('#player').pause();$('#familyTimeTitle').textContent='Zaman doldu ('+(document.querySelector('#signedInText')?.textContent||'')+')';
+   $('#player').pause();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+   $('#familyTimeTitle').textContent='Zaman doldu ('+(document.querySelector('#signedInText')?.textContent||'')+')';
    $('#familyTimeText').textContent='Hadi ailenle vakit geçir.';openModal('familyTimeModal');
-  }
+  }else if($('#familyTimeModal').classList.contains('show'))closeModal('familyTimeModal');
  }
 }
 function startFamilyMonitor(){
@@ -202,7 +205,7 @@ $('#requestMoreTime').addEventListener('click',async()=>{
  catch(e){$('#familyTimeStatus').textContent=e.message;}
 });
 $('#closeFlameSite').addEventListener('click',()=>{window.location.href='about:blank';});
-$('#dismissBreak').addEventListener('click',()=>{closeModal('breakReminder');activeWatchSeconds=0;});
+$('#dismissBreak').addEventListener('click',()=>{closeModal('breakReminder');activeWatchSeconds=0;localStorage.setItem(WATCH_KEY,'0');});
 $('#playerFullscreen').addEventListener('click',async()=>{
  const target=$('#playerModal .dialog');
  try{if(!document.fullscreenElement)await target.requestFullscreen();else await document.exitFullscreen();}
@@ -382,8 +385,9 @@ async function playCard(card){
   if(!p.paused&&!document.hidden){
    activeWatchSeconds++;
    if(Math.floor(p.currentTime)-lastWatchSave>=10){lastWatchSave=Math.floor(p.currentTime);saveWatchPosition(selectedVideo.id,lastWatchSave).catch(()=>{});}
+   localStorage.setItem(WATCH_KEY,String(activeWatchSeconds));
    if(activeWatchSeconds%30===0)recordRecapEvent('watch_time',selectedVideo.id,30).catch(()=>{});
-   if(activeWatchSeconds>=10800){p.pause();openModal('breakReminder');}
+   if(activeWatchSeconds>=10800){p.pause();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});openModal('breakReminder');}
   }
  },1000);
 }
@@ -470,7 +474,10 @@ async function loadPublishedVideos(category='all'){
   const rows=data||[];grid.innerHTML=rows.map(v=>'<article class="channel-card"><div class="channel-avatar">'+(v.avatar_url?'<img src="'+escapeHtml(v.avatar_url)+'" alt="">':'F')+'</div><h3>'+escapeHtml(v.name)+'</h3><p class="muted">@'+escapeHtml(v.handle)+'</p><p class="muted">'+escapeHtml(v.description||'')+'</p></article>').join('');
   empty.style.display=rows.length?'none':'block';return;
  }
- let query=supabase.from('videos').select('id,title,description,video_url,thumbnail_url,owner_id,channel_id,published_at,content_type,age_rating').eq('visibility','public').not('published_at','is',null).neq('age_rating','18_plus');
+ const {data:{user:viewer}}=await supabase.auth.getUser();
+ const {data:viewerProfile}=viewer?await supabase.from('profiles').select('age_band').eq('id',viewer.id).maybeSingle():{data:null};
+ let query=supabase.from('videos').select('id,title,description,video_url,thumbnail_url,owner_id,channel_id,published_at,content_type,age_rating').eq('visibility','public').not('published_at','is',null);
+ if(viewerProfile?.age_band!=='18_plus')query=query.neq('age_rating','18_plus');
  if(category==='film')query=query.eq('content_type','film');
  if(category==='short')query=query.eq('content_type','short');
  const {data,error}=await query.order('published_at',{ascending:false}).limit(36);
