@@ -4,7 +4,7 @@ import { getRememberedAccounts, rememberAccount, forgetAccount } from './service
 import { startPresence, stopPresence } from './services/presence.js';
 import { publishVideo } from './services/video-upload.js';
 import { createNotification, getNotificationPreferences, saveNotificationPreferences, listNotifications } from './services/notifications.js';
-import { sendDirectMessage, listDirectMessages, sendFriendRequest, setPrivateNickname, getMyStreaks } from './services/messaging.js';
+import { sendDirectMessage, listDirectMessages, sendFriendRequest, setPrivateNickname, getMyStreaks, createGroupChat, listMyGroups, listGroupMessages, sendGroupMessage, acceptFriendRequest, listFriendRequests } from './services/messaging.js';
 import { followChannel, unfollowChannel, toggleVideoLike, publishChannelPost, saveWatchPosition } from './services/community.js';
 import { saveVideoDraft, saveChapters, addCaption, addDub, createVideoPoll } from './services/creator.js';
 import { listFamilyLinks, listFamilyInvites, inviteFamilyMember, verifyFamilyInvite, updateFamilyControls, requestExtraTime, decideTimeRequest, recordActiveSeconds, getMyFamilyControl } from './services/family.js';
@@ -114,10 +114,10 @@ $('#openConversation').addEventListener('click',async()=>{
  await loadConversation();
 });
 $('#sendMessage').addEventListener('click',async()=>{
- if(!activeConversation){$('#messageStatus').textContent='Önce sohbet aç.';return;}
+ if(!activeConversation&&!activeGroup){$('#messageStatus').textContent='Önce birebir sohbet veya grup seç.';return;}
  const content=$('#messageText').value.trim();if(!content)return;
  $('#sendMessage').disabled=true;
- try{await sendDirectMessage(activeConversation.id,content);$('#messageText').value='';await loadConversation();}
+ try{if(activeGroup)await sendGroupMessage(activeGroup.id,content);else await sendDirectMessage(activeConversation.id,content);$('#messageText').value='';if(activeGroup)await loadGroupMessages();else await loadConversation();}
  catch(e){$('#messageStatus').textContent=e.message;}
  finally{$('#sendMessage').disabled=false;}
 });
