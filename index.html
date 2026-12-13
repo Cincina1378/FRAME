@@ -7,38 +7,45 @@
 </head>
 <body>
 <header class="top">
-<button class="menu" aria-label="Menü">☰</button>
+<button class="menu" aria-label="Menü" data-icon="menu"></button>
 <a class="brand" href="/" aria-label="FLAME">FLAME</a>
-<div class="search-wrap"><input id="search" type="search" placeholder="Ara"><button id="searchBtn" aria-label="Ara">⌕</button></div>
-<div class="top-right"><button class="icon-btn" id="uploadTop" title="Video yükle">＋</button><button class="sign" id="accountBtn">Giriş yap</button></div>
+<div class="search-wrap"><input id="search" type="search" placeholder="Ara"><button id="searchBtn" aria-label="Ara" data-icon="search"></button></div>
+<div class="top-right"><button class="icon-btn" id="uploadTop" title="Video yükle" data-icon="upload"></button><button class="sign" id="accountBtn">Giriş yap</button></div>
 </header>
 <div class="shell">
 <aside>
 <div class="nav-group">
-<a class="nav-item active" href="#"><span class="nav-ico">⌂</span><span class="nav-text">Ana sayfa</span></a>
-<a class="nav-item" href="#videos"><span class="nav-ico">▣</span><span class="nav-text">Shorts</span></a>
-<a class="nav-item" href="#videos"><span class="nav-ico">▻</span><span class="nav-text">Abonelikler</span></a>
+<a class="nav-item active" href="#"><span class="nav-ico" data-icon="home"></span><span class="nav-text">Ana sayfa</span></a>
+<a class="nav-item" href="#videos"><span class="nav-ico" data-icon="shorts"></span><span class="nav-text">Shorts</span></a>
+<a class="nav-item" href="#videos"><span class="nav-ico" data-icon="subscriptions"></span><span class="nav-text">Abonelikler</span></a>
 </div>
 <div class="nav-group">
 <div class="nav-label">SEN</div>
-<a class="nav-item" href="#"><span class="nav-ico">◷</span><span class="nav-text">Geçmiş</span></a>
-<a class="nav-item" href="#"><span class="nav-ico">▤</span><span class="nav-text">Oynatma listeleri</span></a>
-<a class="nav-item" href="#"><span class="nav-ico">♡</span><span class="nav-text">Beğendiğin videolar</span></a>
+<a class="nav-item" href="#"><span class="nav-ico" data-icon="history"></span><span class="nav-text">Geçmiş</span></a>
+<a class="nav-item" href="#"><span class="nav-ico" data-icon="playlist"></span><span class="nav-text">Oynatma listeleri</span></a>
+<a class="nav-item" href="#"><span class="nav-ico" data-icon="liked"></span><span class="nav-text">Beğendiğin videolar</span></a>
 </div>
 <div class="nav-group">
 <div class="nav-label">FLAME KANALLARI</div>
 <div class="channel-mini"><span class="avatar">F</span><span>FLAME <i class="verified">✓</i></span></div>
 </div>
 <div class="nav-label">KEŞFET</div>
-<a class="nav-item" href="#videos"><span class="nav-ico">♬</span><span class="nav-text">Müzik</span></a>
-<a class="nav-item" href="#videos"><span class="nav-ico">◉</span><span class="nav-text">Canlı yayınlar</span></a>
-<a class="nav-item" href="#videos"><span class="nav-ico">▧</span><span class="nav-text">Oyun</span></a>
+<a class="nav-item" href="#videos"><span class="nav-ico" data-icon="movie"></span><span class="nav-text">Müzik</span></a>
+<a class="nav-item" href="#videos"><span class="nav-ico" data-icon="live"></span><span class="nav-text">Canlı yayınlar</span></a>
+<a class="nav-item" href="#videos"><span class="nav-ico" data-icon="channels"></span><span class="nav-text">Oyun</span></a>
 </aside>
 <main>
 <section class="welcome"><div class="welcome-content"><div class="eyebrow">FLAME</div><h1>İzle. Keşfet. Paylaş.</h1><p>Videolar, canlı yayınlar, Shorts ve kanallar tek platformda.</p><button class="cta" id="explore">Videoları keşfet</button></div><div class="logo-cover-embed"><iframe title="FLAME resmî logosu" src="https://www.canva.com/design/DAHdne1C9wI/view?embed" loading="lazy" allowfullscreen></iframe></div></section>
 
 
-<div class="section-head"><h2>Videolar</h2><span class="muted">Topluluk içerikleri</span></div>
+<div class="category-tabs" role="tablist" aria-label="İçerik kategorileri">
+<button class="category-tab active" data-category="all">Ana sayfa</button>
+<button class="category-tab" data-category="film">Filmler</button>
+<button class="category-tab" data-category="live">Canlı Yayınlar</button>
+<button class="category-tab" data-category="short">Shorts</button>
+<button class="category-tab" data-category="channel">Kanallar</button>
+</div>
+<div class="section-head"><h2 id="feedTitle">Videolar</h2><span class="muted">Topluluk içerikleri</span></div>
 <section class="grid" id="grid"></section>
 <section class="empty" id="noVideos" style="display:block;padding:42px 20px;border:1px dashed #414141;border-radius:16px;text-align:center"><h2>Henüz video yok</h2><p class="muted">FLAME topluluğuna ilk videoyu sen yükleyebilirsin.</p></section>
 <div class="empty" id="empty">Bu aramada veya kategoride video bulunamadı.</div>
