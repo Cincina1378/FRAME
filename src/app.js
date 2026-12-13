@@ -46,9 +46,9 @@ async function renderAccount(session){
   const label=profile?.display_name||session.user.email;
   $('#signedInText').textContent=label+' (@'+(profile?.username||'kullanıcı')+')'+(profile?.is_founder?' · FLAME Kurucusu':'')+(profile?.is_verified?' · Mavi tik':'')+(profile?.is_developer?' · Geliştirici tiki':'');
   $('#accountBtn').textContent=label.length>12?label.slice(0,11)+'…':label;
-  $('#accountBtn').title='Hesabım';$('#openAdminPanel').hidden=!profile?.is_founder;
+  $('#accountBtn').title='Hesabım';$('#openAdminPanel').hidden=!profile?.is_founder;$('#openDeveloperPanel').hidden=!(profile?.is_founder||profile?.is_developer);
   startPresence();
- }else{stopPresence();$('#accountBtn').textContent='Giriş yap';$('#accountBtn').title='FLAME hesabına giriş yap';$('#openAdminPanel').hidden=true;}
+ }else{stopPresence();$('#accountBtn').textContent='Giriş yap';$('#accountBtn').title='FLAME hesabına giriş yap';$('#openAdminPanel').hidden=true;$('#openDeveloperPanel').hidden=true;}
 }
 $('#accountBtn').addEventListener('click',async()=>{const {data:{session}}=await supabase.auth.getSession();await renderAccount(session);if(!session)setMode('login');openModal('accountModal')});
 $('#authSend').addEventListener('click',async()=>{
@@ -87,6 +87,64 @@ supabase.auth.onAuthStateChange((_event,session)=>{queueMicrotask(()=>renderAcco
 
 let adminProfiles=[];
 $('#openAdminPanel').addEventListener('click',async()=>{closeModal('accountModal');openModal('adminModal');await loadAdminPanel();});
+$('#openDeveloperPanel').addEventListener('click',async()=>{
+ closeModal('accountModal');openModal('developerModal');
+ $('#developerEditor').hidden=true;$('#developerAuth').hidden=false;$('#developerAuthStatus').textContent='';
+ const {data,error}=await supabase.functions.invoke('developer-panel-auth',{body:{action:'status'}});
+ if(error)$('#developerAuthStatus').textContent=error.message;
+ else $('#developerAuthStatus').textContent=data?.setupRequired?'İlk giriş: yeni panel şifresi oluştur.':'Panel şifreni gir.';
+});
+$('#developerEnter').addEventListener('click',async()=>{
+ const password=$('#developerPassword').value;
+ if(password.length<8){$('#developerAuthStatus').textContent='Şifre en az 8 karakter olmalı.';return;}
+ $('#developerEnter').disabled=true;$('#developerAuthStatus').textContent='Şifre doğrulanıyor…';
+ try{
+  const {data:status,error:statusError}=await supabase.functions.invoke('developer-panel-auth',{body:{action:'status'}});
+  if(statusError)throw statusError;
+  const action=status?.setupRequired?'set':'verify';
+  const {data,error}=await supabase.functions.invoke('developer-panel-auth',{body:{action,password}});
+  if(error)throw error;
+  developerPanelPassword=password;
+  $('#developerAuth').hidden=true;$('#developerEditor').hidden=false;
+  $('#developerStatus').textContent=action==='set'?'Geliştirici paneli şifresi oluşturuldu.':'Geliştirici paneli açıldı.';
+ }catch(e){$('#developerAuthStatus').textContent=e.message||'Şifre doğrulanamadı.';}
+ finally{$('#developerEnter').disabled=false;}
+});
+async function developerGithub(action,extra={}){
+ if(!developerPanelPassword)throw new Error('Geliştirici paneli kilitli.');
+ const {data,error}=await supabase.functions.invoke('developer-github',{body:{action,password:developerPanelPassword,...extra}});
+ if(error)throw error;
+ return data;
+}
+$('#developerListFiles').addEventListener('click',async()=>{
+ $('#developerStatus').textContent='GitHub dosyaları alınıyor…';
+ try{const data=await developerGithub('list');$('#developerFiles').hidden=false;$('#developerFiles').textContent=(data.files||[]).join('\n');$('#developerStatus').textContent='Dosya listesi yüklendi.';}
+ catch(e){$('#developerStatus').textContent=e.message;}
+});
+$('#developerLoadFile').addEventListener('click',async()=>{
+ const path=$('#developerFilePath').value.trim();if(!path)return;
+ $('#developerStatus').textContent='Dosya açılıyor…';
+ try{const data=await developerGithub('read',{path});$('#developerFileContent').value=data.content;$('#developerStatus').textContent='Dosya yüklendi: '+path;}
+ catch(e){$('#developerStatus').textContent=e.message;}
+});
+$('#developerSaveFile').addEventListener('click',async()=>{
+ const path=$('#developerFilePath').value.trim();if(!path)return;
+ $('#developerSaveFile').disabled=true;$('#developerStatus').textContent='GitHub güncellemesi hazırlanıyor…';
+ try{const data=await developerGithub('write',{path,content:$('#developerFileContent').value,message:'FLAME developer panel: '+path});$('#developerStatus').textContent='Güncelleme yapıldı. Commit: '+(data.commit||'tamamlandı');}
+ catch(e){$('#developerStatus').textContent=e.message;}
+ finally{$('#developerSaveFile').disabled=false;}
+});
+$('#developerDeleteFile').addEventListener('click',async()=>{
+ const path=$('#developerFilePath').value.trim();if(!path||!window.confirm(path+' dosyası GitHub deposundan silinsin mi?'))return;
+ $('#developerDeleteFile').disabled=true;
+ try{const data=await developerGithub('delete',{path,message:'FLAME developer panel: delete '+path});$('#developerStatus').textContent='Dosya silindi. Eski commit geçmişinde kalır. '+(data.commit||'');$('#developerFileContent').value='';}
+ catch(e){$('#developerStatus').textContent=e.message;}
+ finally{$('#developerDeleteFile').disabled=false;}
+});
+$('#developerLock').addEventListener('click',()=>{
+ developerPanelPassword='';$('#developerPassword').value='';$('#developerEditor').hidden=true;$('#developerAuth').hidden=false;$('#developerAuthStatus').textContent='Panel kilitlendi.';
+});
+
 async function loadAdminPanel(){
  $('#adminStatus').textContent='';$('#adminUsers').textContent='Hesaplar yükleniyor…';
  const {data,error}=await supabase.from('profiles').select('id,username,display_name,is_founder,is_verified,is_developer').order('created_at',{ascending:true}).limit(500);
