@@ -1,6 +1,8 @@
 import { supabase } from "../lib/supabase.js";
 
 let heartbeatTimer;
+let heartbeatHandler;
+let running = false;
 
 export async function sendPresenceHeartbeat() {
   const { data: { user } } = await supabase.auth.getUser();
@@ -9,17 +11,24 @@ export async function sendPresenceHeartbeat() {
 }
 
 export function startPresence() {
-  stopPresence();
-  const tick = () => { if (document.visibilityState === "visible") sendPresenceHeartbeat().catch(() => {}); };
-  tick();
-  heartbeatTimer = window.setInterval(tick, 60_000);
-  document.addEventListener("visibilitychange", tick);
-  window.addEventListener("focus", tick);
+  if (running) return;
+  running = true;
+  heartbeatHandler = () => {
+    if (document.visibilityState === "visible") sendPresenceHeartbeat().catch(() => {});
+  };
+  heartbeatHandler();
+  heartbeatTimer = window.setInterval(heartbeatHandler, 60_000);
+  document.addEventListener("visibilitychange", heartbeatHandler);
+  window.addEventListener("focus", heartbeatHandler);
 }
 
 export function stopPresence() {
   if (heartbeatTimer) window.clearInterval(heartbeatTimer);
   heartbeatTimer = undefined;
-  document.removeEventListener("visibilitychange", sendPresenceHeartbeat);
-  window.removeEventListener("focus", sendPresenceHeartbeat);
+  if (heartbeatHandler) {
+    document.removeEventListener("visibilitychange", heartbeatHandler);
+    window.removeEventListener("focus", heartbeatHandler);
+  }
+  heartbeatHandler = undefined;
+  running = false;
 }
