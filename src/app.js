@@ -11,7 +11,7 @@ import { listFamilyLinks, inviteFamilyMember, updateFamilyControls, requestExtra
 import { scheduleLive, createDevicePairCode } from './services/live.js';
 import { submitReport, listModerationQueue } from './services/moderation.js';
 import { recordRecapEvent, getAnnualRecap } from './services/recap.js';
-import { renderIcons } from './components/icons.js';
+import { renderIcons, icon } from './components/icons.js';
 const $=s=>document.querySelector(s);const $$=s=>document.querySelectorAll(s);
 renderIcons();
 function openModal(id){$('#'+id).classList.add('show')}function closeModal(id){$('#'+id).classList.remove('show')}
@@ -44,7 +44,7 @@ async function renderAccount(session){
  if(signed){
   let {data:profile}=await supabase.from('profiles').select('username,display_name,is_founder,is_verified,is_developer').eq('id',session.user.id).maybeSingle();
   const label=profile?.display_name||session.user.email;
-  $('#signedInText').textContent=label+' (@'+(profile?.username||'kullanıcı')+')'+(profile?.is_founder?' · FLAME Kurucusu':'')+(profile?.is_verified?' · Mavi tik':'')+(profile?.is_developer?' · Geliştirici tiki':'');
+  $('#signedInText').innerHTML=escapeHtml(label)+' (@'+escapeHtml(profile?.username||'kullanıcı')+')'+(profile?.is_founder?' · FLAME Kurucusu':'')+(profile?.is_verified?' <span class="verified">'+icon('verified')+'</span>':'')+(profile?.is_developer?' <span class="developer-badge">'+icon('hammer')+'</span> Geliştirici':'');
   $('#accountBtn').textContent=label.length>12?label.slice(0,11)+'…':label;
   $('#accountBtn').title='Hesabım';$('#openAdminPanel').hidden=!profile?.is_founder;$('#openDeveloperPanel').hidden=!(profile?.is_founder||profile?.is_developer);
   startPresence();
@@ -160,10 +160,26 @@ async function loadAdminPanel(){
 function renderAdminUsers(){
  const q=$('#adminUserSearch').value.trim().toLocaleLowerCase('tr');
  const rows=adminProfiles.filter(p=>((p.username||'')+' '+(p.display_name||'')).toLocaleLowerCase('tr').includes(q));
- $('#adminUsers').innerHTML=rows.map(p=>'<label style="display:flex;gap:10px;align-items:center;padding:8px;border-bottom:1px solid #292929"><input type="checkbox" class="admin-user-check" value="'+p.id+'"><span><b>'+escapeHtml(p.display_name||p.username||'Kullanıcı')+'</b> <span class="muted">@'+escapeHtml(p.username||'')+'</span>'+(p.is_founder?' · Kurucu':'')+(p.is_verified?' · Mavi tik':'')+(p.is_developer?' · Geliştirici tiki':'')+'</span></label>').join('')||'Eşleşen hesap bulunamadı.';
+ $('#adminUsers').innerHTML=rows.map(p=>'<label style="display:flex;gap:10px;align-items:center;padding:8px;border-bottom:1px solid #292929"><input type="checkbox" class="admin-user-check" value="'+p.id+'"><span><b>'+escapeHtml(p.display_name||p.username||'Kullanıcı')+'</b> <span class="muted">@'+escapeHtml(p.username||'')+'</span>'+(p.is_founder?' · Kurucu':'')+(p.is_verified?' <span class="verified">'+icon('verified')+'</span>':'')+(p.is_developer?' <span class="developer-badge">'+icon('hammer')+'</span>':'')+'</span></label>').join('')||'Eşleşen hesap bulunamadı.';
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 $('#adminUserSearch').addEventListener('input',renderAdminUsers);
+$('#assignRole').addEventListener('click',async()=>{
+ const ids=[...$('.admin-user-check:checked')].map(x=>x.value);
+ if(!ids.length){$('#roleStatus').textContent='Önce hesap seç.';return;}
+ let permission_rules;try{permission_rules=JSON.parse($('#rolePermissions').value||'{}');}catch{$('#roleStatus').textContent='Yetki JSON biçimi geçersiz.';return;}
+ if(!permission_rules||Array.isArray(permission_rules)||typeof permission_rules!=='object'){$('#roleStatus').textContent='Yetkiler JSON nesnesi olmalı.';return;}
+ const role_key=$('#adminRole').value;$('#assignRole').disabled=true;$('#roleStatus').textContent='Rol atanıyor…';
+ try{
+  for(const user_id of ids){
+   const {data,error}=await supabase.functions.invoke('assign-platform-role',{body:{user_id,role_key,permission_rules}});
+   if(error)throw error;
+  }
+  $('#roleStatus').textContent='Rol '+ids.length+' hesaba atandı.';await loadAdminPanel();
+ }catch(e){$('#roleStatus').textContent=e.message||'Rol atanamadı.';}
+ finally{$('#assignRole').disabled=false;}
+});
+
 $('#inviteUser').addEventListener('click',async()=>{
  const email=$('#inviteEmail').value.trim().toLowerCase(),username=$('#inviteUsername').value.trim().replace(/^@/,'').toLowerCase(),display_name=$('#inviteDisplayName').value.trim()||username;
  $('#inviteUser').disabled=true;$('#inviteStatus').textContent='Davet hazırlanıyor…';
