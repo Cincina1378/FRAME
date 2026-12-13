@@ -10,7 +10,7 @@ function safeExtension(file, fallback) {
   return ext.slice(0, 8) || fallback;
 }
 
-export async function publishVideo({ videoFile, thumbnailFile, title, description }) {
+export async function publishVideo({ videoFile, thumbnailFile, title, description, contentType="video", ageRating="general" }) {
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError || !user) throw new Error("Video yayınlamak için önce FLAME hesabına giriş yap.");
   if (!videoFile || !VIDEO_TYPES.has(videoFile.type)) throw new Error("MP4, WebM veya MOV video dosyası seç.");
@@ -55,6 +55,8 @@ export async function publishVideo({ videoFile, thumbnailFile, title, descriptio
     video_url: videoUrl,
     thumbnail_url: thumbnailUrl,
     visibility: "public",
+    content_type: contentType,
+    age_rating: ageRating,
     published_at: new Date().toISOString()
   }).select("id,title,description,video_url,thumbnail_url,owner_id,published_at").single();
 
