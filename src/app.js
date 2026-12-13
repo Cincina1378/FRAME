@@ -212,6 +212,23 @@ $('#playerFullscreen').addEventListener('click',async()=>{
  catch{$('#commentStatus').textContent='Tam ekran bu tarayıcıda kullanılamıyor.';}
 });
 
+async function loadStoriesFeed(){
+ const root=$('#storiesFeed');if(!root)return;
+ try{
+  const stories=await listActiveStories();
+  const owners=[...new Set(stories.map(s=>s.owner_id))];
+  const {data:profiles}=owners.length?await supabase.from('profiles').select('id,username,display_name,avatar_url').in('id',owners):{data:[]};
+  const byId=Object.fromEntries((profiles||[]).map(p=>[p.id,p]));
+  root.innerHTML=stories.map(s=>'<button class="story-item" data-story-id="'+s.id+'"><span class="story-ring">'+(byId[s.owner_id]?.avatar_url?'<img src="'+escapeHtml(byId[s.owner_id].avatar_url)+'" alt="">':'<span>F</span>')+'</span><small>'+escapeHtml(byId[s.owner_id]?.username||'FLAME')+'</small></button>').join('');
+  root.querySelectorAll('[data-story-id]').forEach(b=>b.addEventListener('click',()=>{
+   const story=stories.find(s=>s.id===b.dataset.storyId);if(!story)return;
+   $('#storyViewerName').textContent=byId[story.owner_id]?.display_name||byId[story.owner_id]?.username||'FLAME';
+   $('#storyViewerCaption').textContent=story.caption||'';
+   $('#storyViewerContent').innerHTML=story.media_type==='video'?'<video controls autoplay playsinline class="story-media" src="'+escapeHtml(story.media_url)+'"></video>':'<img class="story-media" src="'+escapeHtml(story.media_url)+'" alt="FLAME hikâyesi">';
+   openModal('storyViewerModal');
+  }));
+ }catch(e){root.textContent='Hikâyeler yüklenemedi.';}
+}
 $('#openCommunity').addEventListener('click',()=>openModal('communityModal'));
 $('#publishPost').addEventListener('click',async()=>{
  const {data:{user}}=await supabase.auth.getUser();if(!user){$('#communityStatus').textContent='Paylaşım için giriş yap.';return;}
@@ -496,7 +513,7 @@ $('#previewUpload').addEventListener('click',async()=>{
   $('#uploadStatus').textContent='“'+row.title+'” FLAME’de yayınlandı.';
   $('#videoFile').value='';$('#coverFile').value='';$('#videoName').value='';$('#videoDesc').value='';
   $('#videoPreview').textContent='Video önizlemesi';$('#coverPreview').textContent='Kapak fotoğrafı önizlemesi';$('#videoType').value='video';$('#videoAge').value='general';
-  await loadPublishedVideos();
+  await loadPublishedVideos();loadStoriesFeed();
  }catch(error){$('#uploadStatus').textContent=error.message||'Video yayınlanamadı.';}
  finally{button.disabled=false;button.textContent='Videoyu yayınla';}
 });
