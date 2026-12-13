@@ -3,11 +3,12 @@ import { supabase } from './lib/supabase.js';
 import { getRememberedAccounts, rememberAccount, forgetAccount } from './services/device-accounts.js';
 import { startPresence, stopPresence } from './services/presence.js';
 import { publishVideo } from './services/video-upload.js';
-import { createNotification } from './services/notifications.js';
+import { createNotification, getNotificationPreferences, saveNotificationPreferences, listNotifications } from './services/notifications.js';
 import { sendDirectMessage, listDirectMessages, sendFriendRequest, setPrivateNickname, getMyStreaks } from './services/messaging.js';
 import { followChannel, unfollowChannel, toggleVideoLike, publishChannelPost, saveWatchPosition } from './services/community.js';
 import { saveVideoDraft, saveChapters, addCaption, addDub, createVideoPoll } from './services/creator.js';
-import { listFamilyLinks, inviteFamilyMember, updateFamilyControls, requestExtraTime, recordActiveSeconds } from './services/family.js';
+import { listFamilyLinks, listFamilyInvites, inviteFamilyMember, verifyFamilyInvite, updateFamilyControls, requestExtraTime, decideTimeRequest, recordActiveSeconds, getMyFamilyControl } from './services/family.js';
+import { publishStory, listActiveStories } from './services/stories.js';
 import { scheduleLive, createDevicePairCode } from './services/live.js';
 import { submitReport, listModerationQueue } from './services/moderation.js';
 import { recordRecapEvent, getAnnualRecap } from './services/recap.js';
@@ -47,8 +48,8 @@ async function renderAccount(session){
   $('#signedInText').innerHTML=escapeHtml(label)+' (@'+escapeHtml(profile?.username||'kullanıcı')+')'+(profile?.is_founder?' · FLAME Kurucusu':'')+(profile?.is_verified?' <span class="verified">'+icon('verified')+'</span>':'')+(profile?.is_developer?' <span class="developer-badge">'+icon('hammer')+'</span> Geliştirici':'');
   $('#accountBtn').textContent=label.length>12?label.slice(0,11)+'…':label;
   $('#accountBtn').title='Hesabım';$('#openAdminPanel').hidden=!profile?.is_founder;$('#openDeveloperPanel').hidden=!(profile?.is_founder||profile?.is_developer);
-  startPresence();
- }else{stopPresence();$('#accountBtn').textContent='Giriş yap';$('#accountBtn').title='FLAME hesabına giriş yap';$('#openAdminPanel').hidden=true;$('#openDeveloperPanel').hidden=true;}
+  startPresence();startFamilyMonitor();
+ }else{stopPresence();if(familyMonitorTimer)clearInterval(familyMonitorTimer);familyMonitorTimer=null;$('#familyWatchBanner').hidden=true;$('#familyPlayerNotice').hidden=true;$('#accountBtn').textContent='Giriş yap';$('#accountBtn').title='FLAME hesabına giriş yap';$('#openAdminPanel').hidden=true;$('#openDeveloperPanel').hidden=true;}
 }
 $('#accountBtn').addEventListener('click',async()=>{const {data:{session}}=await supabase.auth.getSession();await renderAccount(session);if(!session)setMode('login');openModal('accountModal')});
 $('#authSend').addEventListener('click',async()=>{
@@ -87,6 +88,154 @@ supabase.auth.onAuthStateChange((_event,session)=>{queueMicrotask(()=>renderAcco
 
 let adminProfiles=[];
 $('#openAdminPanel').addEventListener('click',async()=>{closeModal('accountModal');openModal('adminModal');await loadAdminPanel();});
+async function loadConversation(){
+ if(!activeConversation)return;
+ const rows=await listDirectMessages(activeConversation.id);
+ const ids=[...new Set(rows.flatMap(m=>[m.sender_id,m.recipient_id]))];
+ const {data:profiles}=await supabase.from('profiles').select('id,username,display_name').in('id',ids);
+ const byId=Object.fromEntries((profiles||[]).map(p=>[p.id,p]));
+ const {data:{user}}=await supabase.auth.getUser();
+ $('#messageList').innerHTML=rows.map(m=>'<div class="message-bubble '+(m.sender_id===user.id?'mine':'')+'"><b>'+escapeHtml(byId[m.sender_id]?.display_name||byId[m.sender_id]?.username||'FLAME kullanıcısı')+'</b><p>'+escapeHtml(m.content||'')+'</p><small>'+new Date(m.created_at).toLocaleString('tr-TR')+'</small></div>').join('')||'<p class="muted">Henüz mesaj yok.</p>';
+ $('#messageList').scrollTop=$('#messageList').scrollHeight;
+ const streaks=await getMyStreaks().catch(()=>[]);
+ const pair=streaks.find(s=>[s.user_low,s.user_high].includes(user.id)&&[s.user_low,s.user_high].includes(activeConversation.id));
+ $('#messageStreak').hidden=!pair||!pair.unlocked_at;
+ if(pair?.unlocked_at)$('#messageStreak').textContent='Mesaj serisi açıldı · Seviye '+pair.current_level+' · '+pair.consecutive_days+' gün';
+}
+$('#openMessages').addEventListener('click',()=>openModal('messagesModal'));
+$('#openConversation').addEventListener('click',async()=>{
+ const username=$('#messageUsername').value.trim().replace(/^@/,'').toLowerCase();
+ if(!username)return;
+ const {data:profile,error}=await supabase.from('profiles').select('id,username,display_name').eq('username',username).maybeSingle();
+ if(error||!profile){$('#messageStatus').textContent='Bu kullanıcı bulunamadı.';return;}
+ activeConversation=profile;$('#messageStatus').textContent='@'+profile.username+' ile sohbet';
+ await loadConversation();
+});
+$('#sendMessage').addEventListener('click',async()=>{
+ if(!activeConversation){$('#messageStatus').textContent='Önce sohbet aç.';return;}
+ const content=$('#messageText').value.trim();if(!content)return;
+ $('#sendMessage').disabled=true;
+ try{await sendDirectMessage(activeConversation.id,content);$('#messageText').value='';await loadConversation();}
+ catch(e){$('#messageStatus').textContent=e.message;}
+ finally{$('#sendMessage').disabled=false;}
+});
+$('#messageText').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#sendMessage').click();}});
+
+async function loadNotificationsPanel(){
+ const [items,prefs]=await Promise.all([listNotifications(),getNotificationPreferences()]);
+ $('#notificationList').innerHTML=items.map(n=>'<div class="notification-row"><b>'+escapeHtml(n.title)+'</b><p>'+escapeHtml(n.body||'')+'</p><small>'+new Date(n.created_at).toLocaleString('tr-TR')+'</small></div>').join('')||'Henüz bildirimin yok.';
+ const options=[['muted_all','Tüm bildirimleri sustur'],['video_notifications','Yeni videolar'],['new_subscribers','Yeni aboneler'],['comments','Yorumlar'],['comment_replies','Yorum yanıtları'],['comment_likes','Yorum beğenileri'],['video_likes','Video beğenileri'],['live_notifications','Canlı yayınlar'],['message_notifications','Mesajlar'],['email_notifications','E-posta bildirimleri'],['email_message_preview','E-postada mesaj önizlemesi']];
+ $('#notificationPrefs').innerHTML=options.map(([key,label])=>'<label class="preference-row"><input type="checkbox" data-pref="'+key+'" '+(prefs[key]?'checked':'')+'><span>'+label+'</span></label>').join('');
+}
+$('#openNotifications').addEventListener('click',async()=>{openModal('notificationsModal');try{await loadNotificationsPanel();}catch(e){$('#notificationStatus').textContent=e.message;}});
+$('#saveNotificationPrefs').addEventListener('click',async()=>{
+ const changes={};$('[data-pref]').forEach(x=>changes[x.dataset.pref]=x.checked);
+ $('#saveNotificationPrefs').disabled=true;
+ try{await saveNotificationPreferences(changes);$('#notificationStatus').textContent='Bildirim tercihleri kaydedildi.';}
+ catch(e){$('#notificationStatus').textContent=e.message;}
+ finally{$('#saveNotificationPrefs').disabled=false;}
+});
+
+async function loadFamilyPanel(){
+ const {data:{user}}=await supabase.auth.getUser();if(!user)return;
+ const [links,invites]=await Promise.all([listFamilyLinks(),listFamilyInvites()]);
+ const ids=[...new Set(links.flatMap(x=>[x.adult_id,x.child_id]).concat(invites.map(x=>x.child_id)))];
+ const {data:profiles}=ids.length?await supabase.from('profiles').select('id,username,display_name').in('id',ids):{data:[]};
+ const byId=Object.fromEntries((profiles||[]).map(p=>[p.id,p]));
+ $('#familyLinks').innerHTML=links.map(x=>'<div class="family-link-row">'+escapeHtml(byId[x.adult_id]?.display_name||byId[x.adult_id]?.username||'Aile üyesi')+' ↔ '+escapeHtml(byId[x.child_id]?.display_name||byId[x.child_id]?.username||'Hesap')+' · '+x.status+'</div>').join('')||'Henüz aile bağlantısı yok.';
+ $('#familyInvites').innerHTML=invites.map(x=>'<div class="family-invite-row"><b>'+escapeHtml(byId[x.child_id]?.display_name||byId[x.child_id]?.username||'Çocuk hesabı')+'</b><input data-family-code="'+x.child_id+'" maxlength="6" placeholder="6 haneli kod"><button class="action" data-family-verify="'+x.child_id+'">Doğrula</button></div>').join('')||'Bekleyen aile daveti yok.';
+ const children=links.filter(x=>x.adult_id===user.id&&x.status==='active').map(x=>x.child_id);
+ $('#familyTarget').innerHTML='<option value="">Bağlı çocuk hesabını seç</option>'+children.map(id=>'<option value="'+id+'">'+escapeHtml(byId[id]?.display_name||byId[id]?.username||'Hesap')+'</option>').join('');
+ if(children.length){
+  const {data:requests}=await supabase.from('family_time_requests').select('*').in('child_id',children).eq('status','pending').order('created_at',{ascending:false});
+  $('#familyRequests').innerHTML=(requests||[]).map(x=>'<div class="family-invite-row"><span>'+escapeHtml(byId[x.child_id]?.display_name||'Aile üyesi')+' · '+x.requested_minutes+' dakika istiyor</span><button class="action" data-time-approve="'+x.id+'" data-child="'+x.child_id+'" data-minutes="'+x.requested_minutes+'">Onayla</button></div>').join('')||'Bekleyen ek süre isteği yok.';
+ }else $('#familyRequests').textContent='Bekleyen ek süre isteği yok.';
+ $('#familyInvites').querySelectorAll('[data-family-verify]').forEach(b=>b.addEventListener('click',async()=>{
+  const child=b.dataset.familyVerify,code=$('[data-family-code="'+child+'"]').value.trim();
+  try{await verifyFamilyInvite(child,code);$('#familyInviteStatus').textContent='Aile bağlantısı doğrulandı.';await loadFamilyPanel();await refreshFamilyStatus();}
+  catch(e){$('#familyInviteStatus').textContent=e.message;}
+ }));
+ $('#familyRequests').querySelectorAll('[data-time-approve]').forEach(b=>b.addEventListener('click',async()=>{
+  try{await decideTimeRequest(b.dataset.timeApprove,b.dataset.child,Number(b.dataset.minutes),true);$('#familyControlStatus').textContent='Ek süre onaylandı.';await loadFamilyPanel();}
+  catch(e){$('#familyControlStatus').textContent=e.message;}
+ }));
+}
+$('#openFamily').addEventListener('click',async()=>{openModal('familyModal');try{await loadFamilyPanel();}catch(e){$('#familyControlStatus').textContent=e.message;}});
+$('#sendFamilyInvite').addEventListener('click',async()=>{
+ const email=$('#familyEmail').value.trim();
+ try{const result=await inviteFamilyMember(email);$('#familyInviteStatus').textContent=result.message||'Doğrulama kodu gönderildi.';$('#familyEmail').value='';}
+ catch(e){$('#familyInviteStatus').textContent=e.message||'Davet gönderilemedi.';}
+});
+$('#saveFamilyControls').addEventListener('click',async()=>{
+ const childId=$('#familyTarget').value;if(!childId){$('#familyControlStatus').textContent='Önce çocuk hesabını seç.';return;}
+ const minutes=Number($('#familyDailyLimit').value);
+ const changes={daily_limit_minutes:Number.isFinite(minutes)&&minutes>0?minutes:null,disable_messages:$('#familyDisableMessages').checked,disable_uploads:$('#familyDisableUploads').checked,disable_comments:$('#familyDisableComments').checked,disable_likes:$('#familyDisableLikes').checked};
+ try{await updateFamilyControls(childId,changes);$('#familyControlStatus').textContent='Aile kontrolleri kaydedildi.';}
+ catch(e){$('#familyControlStatus').textContent=e.message;}
+});
+async function refreshFamilyStatus(){
+ const {data:{user}}=await supabase.auth.getUser();if(!user)return;
+ const links=await listFamilyLinks().catch(()=>[]);
+ familyWatchActive=links.some(x=>x.child_id===user.id&&x.status==='active');
+ $('#familyWatchBanner').hidden=!familyWatchActive;$('#familyPlayerNotice').hidden=!familyWatchActive;
+ const control=await getMyFamilyControl().catch(()=>null);
+ if(control?.daily_limit_minutes){
+  const today=new Date().toISOString().slice(0,10);
+  const {data:usage}=await supabase.from('family_usage_daily').select('active_seconds').eq('child_id',user.id).eq('usage_date',today).maybeSingle();
+  if((usage?.active_seconds||0)>=control.daily_limit_minutes*60){
+   $('#player').pause();$('#familyTimeTitle').textContent='Zaman doldu ('+(document.querySelector('#signedInText')?.textContent||'')+')';
+   $('#familyTimeText').textContent='Hadi ailenle vakit geçir.';openModal('familyTimeModal');
+  }
+ }
+}
+function startFamilyMonitor(){
+ if(familyMonitorTimer)clearInterval(familyMonitorTimer);
+ refreshFamilyStatus().catch(()=>{});
+ familyMonitorTimer=setInterval(async()=>{
+  if(document.visibilityState!=='visible')return;
+  try{const control=await getMyFamilyControl();if(control?.daily_limit_minutes)await recordActiveSeconds(60);await refreshFamilyStatus();}
+  catch{}
+ },60000);
+}
+$('#requestMoreTime').addEventListener('click',async()=>{
+ try{await requestExtraTime(30);$('#familyTimeStatus').textContent='30 dakikalık süre isteğin ailene e-posta bildirimiyle iletildi.';}
+ catch(e){$('#familyTimeStatus').textContent=e.message;}
+});
+$('#closeFlameSite').addEventListener('click',()=>{window.location.href='about:blank';});
+$('#dismissBreak').addEventListener('click',()=>{closeModal('breakReminder');activeWatchSeconds=0;});
+$('#playerFullscreen').addEventListener('click',async()=>{
+ const target=$('#playerModal .dialog');
+ try{if(!document.fullscreenElement)await target.requestFullscreen();else await document.exitFullscreen();}
+ catch{$('#commentStatus').textContent='Tam ekran bu tarayıcıda kullanılamıyor.';}
+});
+
+$('#openCommunity').addEventListener('click',()=>openModal('communityModal'));
+$('#publishPost').addEventListener('click',async()=>{
+ const {data:{user}}=await supabase.auth.getUser();if(!user){$('#communityStatus').textContent='Paylaşım için giriş yap.';return;}
+ const {data:channel}=await supabase.from('channels').select('id').eq('owner_id',user.id).limit(1).maybeSingle();
+ if(!channel){$('#communityStatus').textContent='Kanal bulunamadı.';return;}
+ try{await publishChannelPost({channelId:channel.id,content:$('#postContent').value,visibility:$('#postVisibility').value});$('#postContent').value='';$('#communityStatus').textContent='Topluluk paylaşımı yayınlandı.';recordRecapEvent('post').catch(()=>{});}
+ catch(e){$('#communityStatus').textContent=e.message;}
+});
+$('#publishStory').addEventListener('click',async()=>{
+ try{await publishStory($('#storyFile').files[0],$('#storyCaption').value);$('#communityStatus').textContent='Hikâye paylaşıldı.';$('#storyFile').value='';$('#storyCaption').value='';}
+ catch(e){$('#communityStatus').textContent=e.message;}
+});
+$('#openLiveStudio').addEventListener('click',()=>openModal('liveStudioModal'));
+let liveStream=null;
+$('#startCameraPreview').addEventListener('click',async()=>{
+ try{if(liveStream)liveStream.getTracks().forEach(t=>t.stop());liveStream=await navigator.mediaDevices.getUserMedia({video:true,audio:true});$('#livePreview').srcObject=liveStream;$('#liveStatus').textContent='Kamera önizlemesi açık.';}
+ catch(e){$('#liveStatus').textContent='Kamera açılamadı: '+e.message;}
+});
+$('#startScreenPreview').addEventListener('click',async()=>{
+ try{if(liveStream)liveStream.getTracks().forEach(t=>t.stop());liveStream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:true});$('#livePreview').srcObject=liveStream;$('#liveStatus').textContent='Ekran paylaşımı önizlemesi açık.';}
+ catch(e){$('#liveStatus').textContent='Ekran paylaşımı başlatılamadı: '+e.message;}
+});
+$('#createPairCode').addEventListener('click',async()=>{
+ try{const result=await createDevicePairCode(null,'FLAME yayın cihazı');$('#livePairCode').hidden=false;$('#livePairCode').textContent='Eşleştirme kodu: '+result.code+' · 5 dakika geçerli';}
+ catch(e){$('#liveStatus').textContent=e.message;}
+});
+
 $('#openDeveloperPanel').addEventListener('click',async()=>{
  closeModal('accountModal');openModal('developerModal');
  $('#developerEditor').hidden=true;$('#developerAuth').hidden=false;$('#developerAuthStatus').textContent='';
@@ -234,6 +383,7 @@ async function playCard(card){
    activeWatchSeconds++;
    if(Math.floor(p.currentTime)-lastWatchSave>=10){lastWatchSave=Math.floor(p.currentTime);saveWatchPosition(selectedVideo.id,lastWatchSave).catch(()=>{});}
    if(activeWatchSeconds%30===0)recordRecapEvent('watch_time',selectedVideo.id,30).catch(()=>{});
+   if(activeWatchSeconds>=10800){p.pause();openModal('breakReminder');}
   }
  },1000);
 }
