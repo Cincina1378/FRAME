@@ -137,30 +137,123 @@ $('#applyFeature').addEventListener('click',async()=>{
 
 $('#uploadTop').addEventListener('click',()=>openModal('uploadModal'));
 $('#explore').addEventListener('click',()=>$('#grid').scrollIntoView({behavior:'smooth'}));
-function playCard(card){const p=$('#player');p.pause();p.src=card.dataset.src;p.poster=card.dataset.poster||'';$('#playerTitle').textContent=card.dataset.title;$('#playerInfoTitle').textContent=card.dataset.title;openModal('playerModal');p.load();p.play().catch(()=>{});}
-$$('.video-card').forEach(c=>c.addEventListener('click',e=>{if(e.target.closest('.more'))return;playCard(c)}));
-$('#playerModal').addEventListener('click',e=>{if(e.target.classList.contains('modal'))$('#player').pause()});
-function filter(){const q=$('#search').value.toLocaleLowerCase('tr');const kind=$('.chip.active')?.dataset.filter||'all';let count=0;$$('.video-card').forEach(c=>{const ok=(kind==='all'||c.dataset.kind===kind||kind==='popular')&&c.dataset.title.toLocaleLowerCase('tr').includes(q);c.style.display=ok?'':'none';if(ok)count++});$('#empty').style.display=count?'none':'block'}
-$$('.chip').forEach(b=>b.addEventListener('click',()=>{$$('.chip').forEach(x=>x.classList.remove('active'));b.classList.add('active');filter()}));
+async function playCard(card){
+ const p=$('#player');p.pause();if(videoViewTimer)clearInterval(videoViewTimer);
+ selectedVideo={id:card.dataset.videoId,channelId:card.dataset.channelId,ownerId:card.dataset.ownerId,title:card.dataset.title};
+ selectedChannelId=selectedVideo.channelId;
+ p.src=card.dataset.src;p.poster=card.dataset.poster||'';
+ $('#playerTitle').textContent=card.dataset.title;$('#playerInfoTitle').textContent=card.dataset.title;
+ $('#playerDescription').textContent=card.dataset.description||'';
+ $('#commentStatus').textContent='';$('#flameAnswer').textContent='';
+ openModal('playerModal');p.load();await loadPlayerDetails();p.play().catch(()=>{});
+ await recordRecapEvent(card.dataset.kind==='short'?'short_view':'view',selectedVideo.id).catch(()=>{});
+ videoViewTimer=setInterval(async()=>{
+  if(!p.paused&&!document.hidden){
+   activeWatchSeconds++;
+   if(Math.floor(p.currentTime)-lastWatchSave>=10){lastWatchSave=Math.floor(p.currentTime);saveWatchPosition(selectedVideo.id,lastWatchSave).catch(()=>{});}
+   if(activeWatchSeconds%30===0)recordRecapEvent('watch_time',selectedVideo.id,30).catch(()=>{});
+  }
+ },1000);
+}
+$('#playerModal').addEventListener('click',e=>{if(e.target.classList.contains('modal')){$('#player').pause();if(videoViewTimer)clearInterval(videoViewTimer);}});
+function formatTime(seconds){const s=Math.max(0,Math.floor(seconds));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+async function loadPlayerDetails(){
+ if(!selectedVideo?.id)return;
+ const {data:{user}}=await supabase.auth.getUser();
+ const [likes,ownLike,chapters,captions,dubs,comments,subscription]=await Promise.all([
+  supabase.from('video_likes').select('user_id',{count:'exact',head:true}).eq('video_id',selectedVideo.id),
+  user?supabase.from('video_likes').select('video_id').eq('video_id',selectedVideo.id).eq('user_id',user.id).maybeSingle():Promise.resolve({data:null}),
+  supabase.from('video_chapters').select('*').eq('video_id',selectedVideo.id).order('start_seconds'),
+  supabase.from('video_captions').select('*').eq('video_id',selectedVideo.id),
+  supabase.from('video_dubs').select('*').eq('video_id',selectedVideo.id).eq('status','ready'),
+  supabase.from('comments').select('id,content,user_id,parent_id,created_at,video_timestamp_seconds').eq('video_id',selectedVideo.id).order('created_at',{ascending:false}).limit(60),
+  user?supabase.from('subscriptions').select('channel_id').eq('channel_id',selectedVideo.channelId).eq('subscriber_id',user.id).maybeSingle():Promise.resolve({data:null})
+ ]);
+ $('#likeCount').textContent=likes.count||0;
+ $('#likeVideo').dataset.liked=ownLike.data?'true':'false';
+ $('#likeVideo').textContent=(ownLike.data?'Beğenildi':'Beğen')+' '+(likes.count||0);
+ $('#subscribeChannel').textContent=subscription.data?'Abone olundu':'Abone ol';
+ $('#subscribeChannel').dataset.subscribed=subscription.data?'true':'false';
+ $('#playerChapters').innerHTML=(chapters.data||[]).map(c=>'<button class="chapter-jump" data-seconds="'+c.start_seconds+'">'+formatTime(c.start_seconds)+' · '+escapeHtml(c.title)+'</button>').join('')||'Bölüm yok.';
+ $('#playerDubs').innerHTML='<option value="">Orijinal ses</option>'+(dubs.data||[]).map(d=>'<option value="'+escapeHtml(d.audio_url)+'">'+escapeHtml(d.language_code)+'</option>').join('');
+ $('#playerCaptions').innerHTML='<option value="">Kapalı</option>'+(captions.data||[]).map(c=>'<option value="'+escapeHtml(c.caption_url)+'">'+escapeHtml(c.language_code)+'</option>').join('');
+ const userIds=[...new Set((comments.data||[]).map(c=>c.user_id))];let profiles=[];
+ if(userIds.length){const {data}=await supabase.from('profiles').select('id,username,display_name').in('id',userIds);profiles=data||[];}
+ const byId=Object.fromEntries(profiles.map(p=>[p.id,p]));
+ $('#commentList').innerHTML=(comments.data||[]).map(c=>'<div class="comment"><b>'+escapeHtml(byId[c.user_id]?.display_name||byId[c.user_id]?.username||'FLAME kullanıcısı')+'</b><p>'+escapeHtml(c.content)+'</p>'+(Number.isInteger(c.video_timestamp_seconds)?'<button class="timestamp-jump" data-seconds="'+c.video_timestamp_seconds+'">'+formatTime(c.video_timestamp_seconds)+'</button>':'')+'</div>').join('')||'<p class="muted">Henüz yorum yok.</p>';
+ $$('.chapter-jump,.timestamp-jump').forEach(b=>b.addEventListener('click',()=>{$('#player').currentTime=Number(b.dataset.seconds);$('#player').play().catch(()=>{});}));
+}
+$('#likeVideo').addEventListener('click',async()=>{
+ if(!selectedVideo)return;const {data:{user}}=await supabase.auth.getUser();if(!user){$('#commentStatus').textContent='Beğenmek için giriş yap.';return;}
+ try{await toggleVideoLike(selectedVideo.id,$('#likeVideo').dataset.liked==='true');await loadPlayerDetails();}catch(e){$('#commentStatus').textContent=e.message;}
+});
+$('#subscribeChannel').addEventListener('click',async()=>{
+ if(!selectedVideo)return;const {data:{user}}=await supabase.auth.getUser();if(!user){$('#commentStatus').textContent='Abone olmak için giriş yap.';return;}
+ try{if($('#subscribeChannel').dataset.subscribed==='true')await unfollowChannel(selectedVideo.channelId);else await followChannel(selectedVideo.channelId);await loadPlayerDetails();}catch(e){$('#commentStatus').textContent=e.message;}
+});
+$('#sendComment').addEventListener('click',async()=>{
+ if(!selectedVideo)return;const {data:{user}}=await supabase.auth.getUser();if(!user){$('#commentStatus').textContent='Yorum yapmak için giriş yap.';return;}
+ const content=$('#commentInput').value.trim();if(!content)return;
+ const {error}=await supabase.from('comments').insert({video_id:selectedVideo.id,user_id:user.id,content,video_timestamp_seconds:Math.floor($('#player').currentTime)});
+ if(error){$('#commentStatus').textContent=error.message;return;}
+ $('#commentInput').value='';$('#commentStatus').textContent='Yorum gönderildi.';await loadPlayerDetails();recordRecapEvent('comment',selectedVideo.id).catch(()=>{});
+});
+$('#reportVideo').addEventListener('click',async()=>{
+ if(!selectedVideo)return;const {data:{user}}=await supabase.auth.getUser();if(!user){$('#commentStatus').textContent='Bildirmek için giriş yap.';return;}
+ const reason=window.prompt('Bildirim nedeni:');if(!reason)return;
+ try{await submitReport({targetType:'video',targetId:selectedVideo.id,reason,details:''});$('#commentStatus').textContent='Rapor moderasyona gönderildi.';}catch(e){$('#commentStatus').textContent=e.message;}
+});
+$('#playerDubs').addEventListener('change',async()=>{
+ const audio=$('#dubAudio'),video=$('#player');
+ if(!$('#playerDubs').value){audio.pause();audio.removeAttribute('src');video.muted=false;return;}
+ audio.src=$('#playerDubs').value;audio.currentTime=video.currentTime;video.muted=true;await audio.play().catch(()=>{});
+});
+$('#player').addEventListener('timeupdate',()=>{const a=$('#dubAudio');if(a.src&&!a.paused&&Math.abs(a.currentTime-$('#player').currentTime)>.35)a.currentTime=$('#player').currentTime;});
+$('#playerCaptions').addEventListener('change',()=>{
+ const p=$('#player');p.querySelectorAll('track[data-flame]').forEach(t=>t.remove());
+ if($('#playerCaptions').value){const t=document.createElement('track');t.kind='captions';t.src=$('#playerCaptions').value;t.label=$('#playerCaptions').selectedOptions[0].text;t.srclang='tr';t.default=true;t.dataset.flame='1';p.append(t);}
+});
+$$('.flame-questions button').forEach(b=>b.addEventListener('click',()=>{$('#flameQuestion').value=b.dataset.question;}));
+$('#askFlame').addEventListener('click',()=>{$('#flameAnswer').textContent='FLAME video asistanı için yapay zekâ bağlantısı henüz kurulmadı.';});
+function filter(){
+ const q=$('#search').value.toLocaleLowerCase('tr'),kind=$('.category-tab.active')?.dataset.category||'all';let count=0;
+ $$('.video-card').forEach(c=>{const type=c.dataset.kind||'video';const ok=(kind==='all'||(kind==='film'&&type==='film')||(kind==='short'&&type==='short'))&&c.dataset.title.toLocaleLowerCase('tr').includes(q);c.style.display=ok?'':'none';if(ok)count++;});
+ $('#empty').style.display=count?'none':'block';
+}
 $('#search').addEventListener('input',filter);$('#searchBtn').addEventListener('click',filter);
 let videoUrl='',coverUrl='';
 $('#videoFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;if(videoUrl)URL.revokeObjectURL(videoUrl);videoUrl=URL.createObjectURL(f);$('#videoPreview').innerHTML='';const v=document.createElement('video');v.controls=true;v.src=videoUrl;$('#videoPreview').append(v);});
 $('#coverFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;if(coverUrl)URL.revokeObjectURL(coverUrl);coverUrl=URL.createObjectURL(f);$('#coverPreview').innerHTML='';const img=document.createElement('img');img.src=coverUrl;img.alt='Seçilen kapak';$('#coverPreview').append(img);});
-async function loadPublishedVideos(){
+async function loadPublishedVideos(category='all'){
  const grid=$('#grid'),empty=$('#noVideos');
- const {data,error}=await supabase.from('videos').select('id,title,description,video_url,thumbnail_url,owner_id,published_at').eq('visibility','public').not('published_at','is',null).order('published_at',{ascending:false}).limit(36);
+ if(category==='live'){
+  const {data,error}=await supabase.from('live_streams').select('id,title,description,playback_url,owner_id,channel_id,started_at').eq('status','live').order('started_at',{ascending:false}).limit(36);
+  if(error){empty.style.display='block';empty.textContent='Canlı yayınlar yüklenemedi: '+error.message;return;}
+  const rows=data||[];grid.innerHTML=rows.map(v=>'<article class="video-card" data-src="'+escapeHtml(v.playback_url||'')+'" data-title="'+escapeHtml(v.title)+'" data-kind="live" data-owner-id="'+v.owner_id+'" data-channel-id="'+v.channel_id+'"><div class="thumb"><div class="live-cover">CANLI</div></div><div class="video-meta"><div><p class="video-title">'+escapeHtml(v.title)+'</p><div class="video-sub">FLAME canlı yayını</div></div></div></article>').join('');
+  empty.style.display=rows.length?'none':'block';$$('.video-card').forEach(c=>c.addEventListener('click',()=>playCard(c)));return;
+ }
+ if(category==='channel'){
+  const {data,error}=await supabase.from('channels').select('id,name,handle,description,owner_id,avatar_url').order('created_at',{ascending:false}).limit(36);
+  if(error){empty.style.display='block';empty.textContent='Kanallar yüklenemedi: '+error.message;return;}
+  const rows=data||[];grid.innerHTML=rows.map(v=>'<article class="channel-card"><div class="channel-avatar">'+(v.avatar_url?'<img src="'+escapeHtml(v.avatar_url)+'" alt="">':'F')+'</div><h3>'+escapeHtml(v.name)+'</h3><p class="muted">@'+escapeHtml(v.handle)+'</p><p class="muted">'+escapeHtml(v.description||'')+'</p></article>').join('');
+  empty.style.display=rows.length?'none':'block';return;
+ }
+ let query=supabase.from('videos').select('id,title,description,video_url,thumbnail_url,owner_id,channel_id,published_at,content_type,age_rating').eq('visibility','public').not('published_at','is',null);
+ if(category==='film')query=query.eq('content_type','film');
+ if(category==='short')query=query.eq('content_type','short');
+ const {data,error}=await query.order('published_at',{ascending:false}).limit(36);
  if(error){empty.style.display='block';empty.innerHTML='<h2>Videolar yüklenemedi</h2><p class="muted">'+escapeHtml(error.message)+'</p>';return;}
  const videos=data||[];
- grid.innerHTML=videos.map(v=>'<article class="video-card" data-src="'+escapeHtml(v.video_url||'')+'" data-title="'+escapeHtml(v.title)+'" data-poster="'+escapeHtml(v.thumbnail_url||'')+'"><div class="thumb">'+(v.thumbnail_url?'<img src="'+escapeHtml(v.thumbnail_url)+'" alt="">':'<div style="height:100%;display:grid;place-items:center;color:#777">FLAME</div>')+'</div><div class="video-meta"><span class="avatar">F</span><div><p class="video-title">'+escapeHtml(v.title)+'</p><div class="video-sub">FLAME kullanıcısı · '+new Date(v.published_at).toLocaleDateString('tr-TR')+'</div></div></div></article>').join('');
+ grid.innerHTML=videos.map(v=>'<article class="video-card" data-video-id="'+v.id+'" data-channel-id="'+v.channel_id+'" data-owner-id="'+v.owner_id+'" data-kind="'+v.content_type+'" data-src="'+escapeHtml(v.video_url||'')+'" data-title="'+escapeHtml(v.title)+'" data-description="'+escapeHtml(v.description||'')+'" data-poster="'+escapeHtml(v.thumbnail_url||'')+'"><div class="thumb">'+(v.thumbnail_url?'<img src="'+escapeHtml(v.thumbnail_url)+'" alt="">':'<div class="thumb-placeholder">FLAME</div>')+(v.content_type==='short'?'<span class="content-tag">SHORTS</span>':'')+'</div><div class="video-meta"><div><p class="video-title">'+escapeHtml(v.title)+'</p><div class="video-sub">'+new Date(v.published_at).toLocaleDateString('tr-TR')+' · '+escapeHtml(v.age_rating)+'</div></div></div></article>').join('');
  empty.style.display=videos.length?'none':'block';
- $('.video-card').forEach(c=>c.addEventListener('click',()=>playCard(c)));
+ $$('.video-card').forEach(c=>c.addEventListener('click',()=>playCard(c)));
 }
 $('#previewUpload').addEventListener('click',async()=>{
  const videoFile=$('#videoFile').files[0],thumbnailFile=$('#coverFile').files[0]||null;
  if(!videoFile){$('#uploadStatus').textContent='Önce bir video dosyası seç.';return;}
  const button=$('#previewUpload');button.disabled=true;button.textContent='Yükleniyor…';$('#uploadStatus').textContent='Video güvenli depolamaya aktarılıyor…';
  try{
-  const row=await publishVideo({videoFile,thumbnailFile,title:$('#videoName').value,description:$('#videoDesc').value});
+  const row=await publishVideo({videoFile,thumbnailFile,title:$('#videoName').value,description:$('#videoDesc').value,contentType:$('#videoType').value,ageRating:$('#videoAge').value});
   $('#uploadStatus').textContent='“'+row.title+'” FLAME’de yayınlandı.';
   $('#videoFile').value='';$('#coverFile').value='';$('#videoName').value='';$('#videoDesc').value='';
   $('#videoPreview').textContent='Video önizlemesi';$('#coverPreview').textContent='Kapak fotoğrafı önizlemesi';
