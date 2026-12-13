@@ -12,7 +12,7 @@ import { scheduleLive, createDevicePairCode } from './services/live.js';
 import { submitReport, listModerationQueue } from './services/moderation.js';
 import { recordRecapEvent, getAnnualRecap } from './services/recap.js';
 import { renderIcons } from './components/icons.js';
-const $=s=>document.querySelector(s);const $=s=>document.querySelectorAll(s);
+const $=s=>document.querySelector(s);const $$=s=>document.querySelectorAll(s);
 renderIcons();
 function openModal(id){$('#'+id).classList.add('show')}function closeModal(id){$('#'+id).classList.remove('show')}
 $$('[data-close]').forEach(b=>b.addEventListener('click',()=>closeModal(b.dataset.close)));
@@ -137,7 +137,7 @@ $('#applyFeature').addEventListener('click',async()=>{
 
 $('#uploadTop').addEventListener('click',()=>openModal('uploadModal'));
 $('#explore').addEventListener('click',()=>$('#grid').scrollIntoView({behavior:'smooth'}));
-$('.category-tab').forEach(b=>b.addEventListener('click',async()=>{
+$$('.category-tab').forEach(b=>b.addEventListener('click',async()=>{
  $('.category-tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');
  const category=b.dataset.category;
  $('#feedTitle').textContent=({all:'Videolar',film:'Filmler',live:'Canlı yayınlar',short:'Shorts',channel:'Kanallar'})[category]||'Videolar';
