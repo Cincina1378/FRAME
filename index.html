@@ -43,6 +43,7 @@
 <section class="welcome"><div class="welcome-content"><div class="eyebrow">FLAME</div><h1>İzle. Keşfet. Paylaş.</h1><p>Videolar, canlı yayınlar, Shorts ve kanallar tek platformda.</p><button class="cta" id="explore">Videoları keşfet</button></div><div class="logo-cover-embed"><iframe title="FLAME resmî logosu" src="https://www.canva.com/design/DAHdne1C9wI/view?embed" loading="lazy" allowfullscreen></iframe></div></section>
 
 
+<div class="stories-strip" id="storiesFeed" aria-label="Hikâyeler"></div>
 <div class="category-tabs" role="tablist" aria-label="İçerik kategorileri">
 <button class="category-tab active" data-category="all">Ana sayfa</button>
 <button class="category-tab" data-category="film">Filmler</button>
@@ -81,6 +82,7 @@
 <video id="livePreview" class="player" autoplay muted playsinline></video><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="action" id="startCameraPreview">Kamerayı aç</button><button class="action secondary" id="startScreenPreview">Ekranı paylaş</button><button class="action secondary" id="createPairCode">Cihaz eşleştir</button></div><p id="livePairCode" class="notice" hidden></p><p id="liveStatus" class="muted"></p></div></div>
 <div class="modal" id="breakReminder"><div class="dialog" style="max-width:460px;text-align:center"><h2>FLAME mola hatırlatması</h2><p>3 saatten fazla izliyorsun, göz sağlığın için bırakmanı öneririz.</p><button class="action" id="dismissBreak">Kapat</button></div></div>
 <div class="modal" id="familyTimeModal"><div class="dialog" style="max-width:460px;text-align:center"><h2 id="familyTimeTitle">Zaman doldu</h2><p id="familyTimeText">Hadi ailenle vakit geçir.</p><div style="display:flex;gap:10px;justify-content:center"><button class="action secondary" id="closeFlameSite">Siteyi kapat</button><button class="action" id="requestMoreTime">Süre iste</button></div><p id="familyTimeStatus" class="muted"></p></div></div>
+<div class="modal" id="storyViewerModal"><div class="dialog" style="max-width:520px;text-align:center"><div class="dialog-head"><h2 id="storyViewerName">Hikâye</h2><button class="close" data-close="storyViewerModal">×</button></div><div id="storyViewerContent"></div><p id="storyViewerCaption" class="muted"></p></div></div>
 <div class="modal" id="playerModal"><div class="dialog"><div class="dialog-head"><h2 id="playerTitle">Video</h2><button class="close" data-close="playerModal">×</button></div>
 <div id="familyPlayerNotice" class="family-watch-banner" hidden>Ailen seni izliyor</div><video class="player" id="player" controls controlsList="nofullscreen" playsinline preload="metadata"></video><button class="action secondary" id="playerFullscreen">Tam ekran</button><audio id="dubAudio" hidden></audio>
 <div class="player-info"><h2 id="playerInfoTitle"></h2><p class="muted" id="playerDescription"></p></div>
