@@ -552,7 +552,7 @@ function renderLibraryVideos(rows){
  if(!videos.length)empty.textContent='Bu bölümde henüz içerik yok.';
  $$('.video-card').forEach(card=>card.addEventListener('click',()=>playCard(card)));
 }
-let activePlaylistId=null;
+let activePlaylistId=null,activeChannelId=null;
 async function openPlaylistDetails(playlistId){
  const {data:{user}}=await supabase.auth.getUser();if(!user)return;
  const [{data:playlist,error:playlistError},{data:items,error:itemError}]=await Promise.all([
@@ -560,7 +560,7 @@ async function openPlaylistDetails(playlistId){
   supabase.from('playlist_items').select('video_id,sort_order').eq('playlist_id',playlistId).order('sort_order',{ascending:true})
  ]);
  if(playlistError)throw playlistError;if(itemError)throw itemError;
- activePlaylistId=playlistId;$('#playlistDetailTitle').textContent=playlist.title;
+ activePlaylistId=playlistId;activeChannelId=null;$('#backToPlaylists').innerHTML='<span data-icon="arrow-left"></span> Listelerim';$('#deletePlaylist').hidden=false;renderIcons();$('#playlistDetailTitle').textContent=playlist.title;
  $('#playlistDetailDescription').textContent=(playlist.description||'Açıklama yok')+' · '+({private:'Gizli',unlisted:'Bağlantısı olanlar',public:'Herkese açık'}[playlist.visibility]||'');
  $('#playlistDetailBar').hidden=false;$('#libraryActions').hidden=true;$('#feedTitle').textContent=playlist.title;
  const ids=(items||[]).map(x=>x.video_id);
@@ -582,7 +582,7 @@ async function openPlaylistDetails(playlistId){
 async function loadLibraryView(view){
  const {data:{user}}=await supabase.auth.getUser();
  if(!user){setMode('login');openModal('accountModal');return;}
- activePlaylistId=null;$('#playlistDetailBar').hidden=true;
+ activePlaylistId=null;activeChannelId=null;$('#playlistDetailBar').hidden=true;
  $$('.nav-item').forEach(x=>x.classList.remove('active'));
  const active=$('[data-library-view="'+view+'"]');if(active)active.classList.add('active');
  $$('.category-tab').forEach(x=>x.classList.remove('active'));
@@ -647,7 +647,7 @@ $('#createPlaylist').addEventListener('click',async()=>{
  }catch(e){$('#libraryStatus').textContent='Liste oluşturulamadı: '+e.message;}
  finally{button.disabled=false;}
 });
-$('#backToPlaylists').addEventListener('click',()=>loadLibraryView('playlists').catch(e=>{$('#libraryStatus').textContent=e.message;}));
+$('#backToPlaylists').addEventListener('click',()=>{if(activeChannelId){activeChannelId=null;$('#playlistDetailBar').hidden=true;$('#deletePlaylist').hidden=false;loadPublishedVideos('channel');return;}loadLibraryView('playlists').catch(e=>{$('#libraryStatus').textContent=e.message;});});
 $('#deletePlaylist').addEventListener('click',async()=>{
  if(!activePlaylistId||!confirm('Bu oynatma listesini ve içindeki liste kayıtlarını silmek istiyor musun?'))return;
  const {data:{user}}=await supabase.auth.getUser();if(!user)return;
@@ -674,7 +674,7 @@ $('[data-nav-search]').forEach(button=>button.addEventListener('click',()=>{
 $('.category-tab').forEach(b=>b.addEventListener('click',async()=>{
  $$('.category-tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');
  $$('.nav-item').forEach(x=>x.classList.remove('active'));$('[data-library-home]').classList.toggle('active',b.dataset.category==='all');
- $('#libraryActions').hidden=true;$('#playlistDetailBar').hidden=true;activePlaylistId=null;
+ $('#libraryActions').hidden=true;$('#playlistDetailBar').hidden=true;activePlaylistId=null;activeChannelId=null;
  const category=b.dataset.category;
  $('#feedTitle').textContent=({all:'Videolar',film:'Filmler',live:'Canlı yayınlar',short:'Shorts',channel:'Kanallar'})[category]||'Videolar';
  await loadPublishedVideos(category);
@@ -897,8 +897,7 @@ async function loadPublishedVideos(category='all'){
    const channelId=card.dataset.channelId,name=card.dataset.channelName;
    const {data:videos,error:videoError}=await supabase.from('videos').select('id,title,description,video_url,thumbnail_url,owner_id,channel_id,published_at,content_type,is_paid_promotion').eq('channel_id',channelId).eq('visibility','public').not('published_at','is',null).order('published_at',{ascending:false}).limit(48);
    if(videoError){$('#noVideos').textContent='Kanal videoları yüklenemedi: '+videoError.message;$('#noVideos').style.display='block';return;}
-   $('#playlistDetailBar').hidden=false;$('#playlistDetailTitle').textContent=name;$('#playlistDetailDescription').textContent='Kanal videoları';$('#backToPlaylists').innerHTML='<span data-icon="arrow-left"></span> Kanallara dön';$('#deletePlaylist').hidden=true;renderIcons();
-   $('#backToPlaylists').onclick=()=>{ $('#playlistDetailBar').hidden=true;$('#deletePlaylist').hidden=false;$('#backToPlaylists').onclick=null;loadPublishedVideos('channel');};
+   activeChannelId=channelId;activePlaylistId=null;$('#playlistDetailBar').hidden=false;$('#playlistDetailTitle').textContent=name;$('#playlistDetailDescription').textContent='Kanal videoları';$('#backToPlaylists').innerHTML='<span data-icon="arrow-left"></span> Kanallara dön';$('#deletePlaylist').hidden=true;renderIcons();
    $('#feedTitle').textContent=name;renderLibraryVideos(videos||[]);
   }));
   return;
