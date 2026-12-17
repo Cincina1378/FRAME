@@ -137,3 +137,14 @@ main{min-width:0;padding:22px clamp(18px,3vw,46px) 70px;max-width:1800px;margin:
 }
 
 .brand-logo{width:30px;height:38px;object-fit:contain;display:block;border-radius:5px}
+
+/* FLAME library navigation */
+.nav-item{border:0;background:transparent;width:100%;text-align:left;cursor:pointer;font-family:inherit}
+.library-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 18px;padding:14px;border:1px solid #303030;border-radius:14px;background:#151515}
+.playlist-create{display:flex;gap:8px;flex:1;flex-wrap:wrap}
+.playlist-create input,.playlist-create select{min-width:130px;flex:1;background:#101010;border:1px solid #393939;border-radius:9px;padding:10px;color:#eee}
+.playlist-card{min-width:0;min-height:190px;display:flex;flex-direction:column;align-items:stretch;gap:10px;text-align:left;padding:14px;border:1px solid #363636;border-radius:14px;background:#191919;color:#eee}
+.playlist-card:hover{border-color:#6c8eb6;background:#20242b}
+.playlist-art{height:112px;display:grid;place-items:center;border-radius:9px;background:linear-gradient(135deg,#232b3a,#44262e);font-weight:900;letter-spacing:3px;color:#f7a08a}
+.playlist-card small{color:#aaa;line-height:1.4}
+@media(max-width:700px){.library-actions{align-items:stretch}.playlist-create{width:100%;flex-direction:column}.playlist-create input,.playlist-create select{width:100%}}
