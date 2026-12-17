@@ -92,7 +92,12 @@ supabase.auth.onAuthStateChange((_event,session)=>{queueMicrotask(()=>renderAcco
 $('#openAdStudio').addEventListener('click',async()=>{
  const {data:{user}}=await supabase.auth.getUser();
  if(!user){setMode('login');openModal('accountModal');return;}
- $('#adCampaignStatus').textContent='';openModal('adStudioModal');
+ const {data:profile}=await supabase.from('profiles').select('age_band,adult_verified_at').eq('id',user.id).maybeSingle();
+ $('#adCampaignStatus').textContent='';
+ const allowed=profile?.age_band==='18_plus'&&Boolean(profile?.adult_verified_at);
+ $('#submitAdCampaign').disabled=!allowed;
+ if(!allowed)$('#adCampaignStatus').textContent='Reklam başvurusu yalnızca 18+ olduğu doğrulanmış hesaplara açıktır.';
+ openModal('adStudioModal');
 });
 $('#submitAdCampaign').addEventListener('click',async()=>{
  const title=$('#adCampaignTitle').value.trim(),file=$('#adCampaignFile').files[0],rawUrl=$('#adCampaignUrl').value.trim();
@@ -106,6 +111,8 @@ $('#submitAdCampaign').addEventListener('click',async()=>{
  try{destination=new URL(rawUrl);if(destination.protocol!=='https:')throw new Error();}catch{status.textContent='Yönlendirme bağlantısı https:// ile başlamalı.';return;}
  const {data:{user},error:userError}=await supabase.auth.getUser();
  if(userError||!user){status.textContent='Oturum açman gerekiyor.';return;}
+ const {data:profile}=await supabase.from('profiles').select('age_band,adult_verified_at').eq('id',user.id).maybeSingle();
+ if(profile?.age_band!=='18_plus'||!profile?.adult_verified_at){status.textContent='Reklam başvurusu yalnızca 18+ doğrulanmış hesaplara açıktır.';return;}
  button.disabled=true;status.textContent='Reklam dosyası yükleniyor…';
  const ext=(file.name.split('.').pop()|| (isVideo?'mp4':'jpg')).toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,8);
  const path=user.id+'/ads/'+crypto.randomUUID()+'.'+ext;
