@@ -614,7 +614,7 @@ async function loadLibraryView(view){
   const {data:lists,error}=await supabase.from('playlists').select('id,title,description,visibility,created_at').eq('owner_id',user.id).order('created_at',{ascending:false});
   if(error)throw error;
   if(!lists?.length){$('#grid').innerHTML='';$('#noVideos').textContent='Henüz oynatma listesi oluşturmadın. Yeni oynatma listesi düğmesiyle ilk listeni oluştur.';$('#noVideos').style.display='block';return;}
-  const {data:items,itemError}=await supabase.from('playlist_items').select('playlist_id,video_id,sort_order').in('playlist_id',lists.map(x=>x.id)).order('sort_order',{ascending:true});
+  const {data:items,error:itemError}=await supabase.from('playlist_items').select('playlist_id,video_id,sort_order').in('playlist_id',lists.map(x=>x.id)).order('sort_order',{ascending:true});
   if(itemError)throw itemError;
   const ids=[...new Set((items||[]).map(x=>x.video_id))];let videos=[];
   if(ids.length){const result=await supabase.from('videos').select('id,thumbnail_url,title').in('id',ids);if(result.error)throw result.error;videos=result.data||[];}
@@ -668,7 +668,7 @@ $('#explore').addEventListener('click',()=>$('#grid').scrollIntoView({behavior:'
 $$('.category-tab').forEach(b=>b.addEventListener('click',async()=>{
  $$('.category-tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');
  $$('.nav-item').forEach(x=>x.classList.remove('active'));$('[data-library-home]').classList.toggle('active',b.dataset.category==='all');
- $('#libraryActions').hidden=true;
+ $('#libraryActions').hidden=true;$('#playlistDetailBar').hidden=true;activePlaylistId=null;
  const category=b.dataset.category;
  $('#feedTitle').textContent=({all:'Videolar',film:'Filmler',live:'Canlı yayınlar',short:'Shorts',channel:'Kanallar'})[category]||'Videolar';
  await loadPublishedVideos(category);
@@ -858,7 +858,7 @@ $('#search').addEventListener('input',filter);
 async function searchAllVideos(){
  const term=$('#search').value.trim().replace(/[%,_()]/g,' ').replace(/\s+/g,' ');
  if(!term){await loadPublishedVideos($('.category-tab.active')?.dataset.category||'all');return;}
- $('#feedTitle').textContent='Arama: '+term;$('#grid').innerHTML='<div class="notice">FLAME genelinde aranıyor…</div>';$('#noVideos').style.display='none';
+ $('#feedTitle').textContent='Arama: '+term;$('#libraryActions').hidden=true;$('#playlistDetailBar').hidden=true;activePlaylistId=null;$('#grid').innerHTML='<div class="notice">FLAME genelinde aranıyor…</div>';$('#noVideos').style.display='none';
  const {data:{user}}=await supabase.auth.getUser();
  const {data:profile}=user?await supabase.from('profiles').select('age_band').eq('id',user.id).maybeSingle():{data:null};
  let query=supabase.from('videos').select('id,title,description,video_url,thumbnail_url,owner_id,channel_id,published_at,content_type,is_paid_promotion').eq('visibility','public').not('published_at','is',null).or('title.ilike.%'+term+'%,description.ilike.%'+term+'%');
