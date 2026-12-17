@@ -88,6 +88,54 @@ $('#authSignOut').addEventListener('click',async()=>{const {error}=await supabas
 supabase.auth.onAuthStateChange((_event,session)=>{queueMicrotask(()=>renderAccount(session))});
 (async()=>{const {data:{session}}=await supabase.auth.getSession();await renderAccount(session)})();
 
+
+$('#openAdStudio').addEventListener('click',async()=>{
+ const {data:{user}}=await supabase.auth.getUser();
+ if(!user){setMode('login');openModal('accountModal');return;}
+ $('#adCampaignStatus').textContent='';openModal('adStudioModal');
+});
+$('#submitAdCampaign').addEventListener('click',async()=>{
+ const title=$('#adCampaignTitle').value.trim(),file=$('#adCampaignFile').files[0],rawUrl=$('#adCampaignUrl').value.trim();
+ const status=$('#adCampaignStatus'),button=$('#submitAdCampaign');
+ if(title.length<3){status.textContent='Reklam başlığı en az 3 karakter olmalı.';return;}
+ if(!file){status.textContent='Reklam görseli veya videosu seç.';return;}
+ const isVideo=file.type.startsWith('video/'),isImage=file.type.startsWith('image/');
+ if(!isVideo&&!isImage){status.textContent='Desteklenmeyen dosya biçimi.';return;}
+ if((isVideo&&(!['video/mp4','video/webm','video/quicktime'].includes(file.type)||file.size>50*1024*1024))||(isImage&&(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024))){status.textContent='Dosya biçimi veya boyutu uygun değil.';return;}
+ let destination;
+ try{destination=new URL(rawUrl);if(destination.protocol!=='https:')throw new Error();}catch{status.textContent='Yönlendirme bağlantısı https:// ile başlamalı.';return;}
+ const {data:{user},error:userError}=await supabase.auth.getUser();
+ if(userError||!user){status.textContent='Oturum açman gerekiyor.';return;}
+ button.disabled=true;status.textContent='Reklam dosyası yükleniyor…';
+ const ext=(file.name.split('.').pop()|| (isVideo?'mp4':'jpg')).toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,8);
+ const path=user.id+'/ads/'+crypto.randomUUID()+'.'+ext;
+ try{
+  const {error:uploadError}=await supabase.storage.from('flame-media').upload(path,file,{contentType:file.type,cacheControl:'3600',upsert:false});
+  if(uploadError)throw uploadError;
+  const mediaUrl=supabase.storage.from('flame-media').getPublicUrl(path).data.publicUrl;
+  const {error:insertError}=await supabase.from('platform_ads').insert({owner_id:user.id,title,media_url:mediaUrl,destination_url:destination.href,status:'pending',media_type:isVideo?'video':'image',duration_seconds:isVideo?15:Number($('#adCampaignDuration').value)});
+  if(insertError){await supabase.storage.from('flame-media').remove([path]);throw insertError;}
+  status.textContent='Başvurun alındı. Reklamın yönetim incelemesinden sonra yayınlanabilir.';
+  $('#adCampaignTitle').value='';$('#adCampaignFile').value='';$('#adCampaignUrl').value='';
+ }catch(e){status.textContent='Reklam başvurusu gönderilemedi: '+(e.message||'Bilinmeyen hata');}
+ finally{button.disabled=false;}
+});
+async function loadAdReviewQueue(){
+ const box=$('#adReviewQueue');if(!box)return;
+ const {data,error}=await supabase.from('platform_ads').select('id,title,media_url,destination_url,media_type,owner_id,created_at').eq('status','pending').order('created_at',{ascending:true}).limit(50);
+ if(error){box.textContent='Reklam başvuruları yüklenemedi: '+error.message;return;}
+ if(!data?.length){box.textContent='Bekleyen reklam başvurusu yok.';return;}
+ box.innerHTML=data.map(ad=>'<article class="ad-review-item"><div><b>'+escapeHtml(ad.title)+'</b><small>'+escapeHtml(ad.media_type)+' · '+new Date(ad.created_at).toLocaleString('tr-TR')+'</small><a href="'+escapeHtml(ad.media_url)+'" target="_blank" rel="noopener">Medyayı incele</a><a href="'+escapeHtml(ad.destination_url)+'" target="_blank" rel="noopener">Hedef bağlantı</a></div><div class="ad-review-actions"><button class="action" data-ad-review="'+ad.id+'" data-status="approved">Onayla</button><button class="action secondary" data-ad-review="'+ad.id+'" data-status="rejected">Reddet</button></div></article>').join('');
+ box.querySelectorAll('[data-ad-review]').forEach(button=>button.addEventListener('click',async()=>{
+  const id=button.dataset.adReview,status=button.dataset.status;
+  box.querySelectorAll('button').forEach(b=>b.disabled=true);
+  const {error:updateError}=await supabase.from('platform_ads').update({status}).eq('id',id);
+  if(updateError){box.textContent='Reklam durumu güncellenemedi: '+updateError.message;return;}
+  await supabase.from('flame_admin_audit_log').insert({actor_id:(await supabase.auth.getUser()).data.user.id,action:'ad_'+status,details:{ad_id:id}});
+  await loadAdReviewQueue();
+ }));
+}
+
 let adminProfiles=[];
 $('#openAdminPanel').addEventListener('click',async()=>{closeModal('accountModal');openModal('adminModal');await loadAdminPanel();});
 
@@ -403,6 +451,7 @@ async function loadAdminPanel(){
  $('#activeCount').textContent=active;$('#offlineCount').textContent=adminProfiles.length-active;$('#totalCount').textContent=adminProfiles.length; 
  const {data:logs,error:logError}=await supabase.from('flame_admin_audit_log').select('action,details,created_at').order('created_at',{ascending:false}).limit(8);
  $('#adminAudit').textContent=logError?'İşlem geçmişi yüklenemedi.':(logs||[]).map(x=>new Date(x.created_at).toLocaleString('tr')+' — '+x.action+' — '+JSON.stringify(x.details)).join('\n')||'Henüz işlem yok.';
+ await loadAdReviewQueue();
 }
 function renderAdminUsers(){
  const q=$('#adminUserSearch').value.trim().toLocaleLowerCase('tr');
