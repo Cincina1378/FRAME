@@ -10,7 +10,7 @@
 <button class="menu" id="menuToggle" type="button" aria-label="Menüyü aç veya kapat" aria-expanded="true" data-icon="menu"></button>
 <a class="brand" href="/" aria-label="FLAME"><img class="brand-logo" src="https://i.postimg.cc/3rsdv2jQ/IMG-5398.jpg" alt="FLAME" loading="eager"><span>FLAME</span></a>
 <div class="search-wrap"><input id="search" type="search" placeholder="Ara"><button id="searchBtn" aria-label="Ara" data-icon="search"></button></div>
-<button class="theme-toggle" id="themeToggle" type="button" aria-label="Temayı değiştir" title="Açık/koyu tema"><span data-icon="sun"></span></button><div class="top-right"><button class="action secondary ad-studio-open" id="openAdStudio" type="button">Reklam ver</button><button class="icon-btn" id="uploadTop" title="Video yükle" data-icon="upload"></button><button class="sign" id="accountBtn">Giriş yap</button></div>
+<button class="theme-toggle" id="themeToggle" type="button" aria-label="Temayı değiştir" title="Açık/koyu tema"><span data-icon="sun"></span></button><div class="top-right"><button class="action secondary ad-studio-open" id="openAdStudio" type="button">Reklam ver</button><button class="sign" id="accountBtn">Giriş yap</button></div>
 </header>
 <div class="shell">
 <aside>
@@ -55,8 +55,7 @@
 <div id="libraryActions" class="library-actions" hidden><div class="library-toolbar"><button id="showPlaylistCreate" class="action" type="button"><span data-icon="plus"></span> Yeni oynatma listesi</button><button id="clearWatchHistory" class="action secondary" type="button">Geçmişi temizle</button></div><div id="playlistCreatePanel" class="playlist-create-panel" hidden><div><h3>Yeni oynatma listesi</h3><p class="muted">Videolarını bir araya getir, sırala ve gizlilik ayarını belirle.</p></div><div class="playlist-create"><label>Liste adı<input id="playlistName" maxlength="120" placeholder="Örn. Daha sonra izle"></label><label>Açıklama<input id="playlistDescription" maxlength="500" placeholder="Bu liste hakkında"></label><label>Görünürlük<select id="playlistVisibility"><option value="private">Gizli</option><option value="unlisted">Bağlantısı olanlar</option><option value="public">Herkese açık</option></select></label><div class="playlist-create-actions"><button id="createPlaylist" class="action" type="button">Oluştur</button><button id="cancelPlaylistCreate" class="action secondary" type="button">Vazgeç</button></div></div></div><span id="libraryStatus" class="muted"></span></div><div id="playlistDetailBar" class="playlist-detail-bar" hidden><button id="backToPlaylists" class="action secondary" type="button"><span data-icon="arrow-left"></span> Listelerim</button><div class="playlist-detail-copy"><h2 id="playlistDetailTitle"></h2><p id="playlistDetailDescription" class="muted"></p></div><button id="deletePlaylist" class="action secondary danger" type="button">Listeyi sil</button></div><section class="grid" id="grid"></section>
 <section class="empty" id="noVideos" style="display:block;padding:42px 20px;border:1px dashed #414141;border-radius:16px;text-align:center"><h2>Henüz video yok</h2><p class="muted">FLAME topluluğuna ilk videoyu sen yükleyebilirsin.</p></section>
 <div class="empty" id="empty">Bu aramada veya kategoride video bulunamadı.</div>
-<div class="section-head" style="margin-top:38px"><h2>FLAME resmî kanalı</h2><span class="muted">Kurucu platform hesabı</span></div>
-<div class="notice"><b>FLAME <i class="verified">✓</i></b><br>FLAME platformunun resmî hesabı.<br><span class="muted">İlk kayıt olan hesap, sunucuda tek seferlik kurucu olarak atanır.</span></div>
+
 </main></div>
 <div id="familyWatchBanner" class="family-watch-banner" hidden>Ailen seni izliyor</div>
 <div class="modal" id="messagesModal"><div class="dialog dm-dialog"><div class="dm-topbar"><div class="dm-title">Mesajlar</div><button class="close" data-close="messagesModal" aria-label="Kapat">×</button></div>
@@ -145,4 +144,11 @@
 <div class="divider"></div><div class="section-head"><h3>Reklam başvuruları</h3></div><div class="muted">Onaylanan reklamlar videolarda en fazla iki kez gösterilir.</div><div id="adReviewQueue" class="ad-review-queue">Başvurular yükleniyor…</div><div class="section-head"><h3>Son yönetici işlemleri</h3></div><div id="adminAudit" class="notice">İşlem geçmişi yükleniyor…</div>
 </div></div>
 <script type="module" src="/src/app.js"></script>
+<nav class="mobile-bottom-nav" aria-label="Ana gezinme">
+<button type="button" data-bottom-home aria-label="Ana sayfa"><span data-icon="home"></span><small>Ana sayfa</small></button>
+<button type="button" data-nav-category="short" aria-label="Shorts"><span data-icon="shorts"></span><small>Shorts</small></button>
+<button type="button" class="mobile-create-button" id="mobileCreate" aria-label="Video oluştur" hidden><span data-icon="plus"></span></button>
+<button type="button" id="bottomMessages" aria-label="Mesajlar"><span data-icon="messages"></span><small>Mesajlar</small></button>
+<button type="button" id="bottomAccount" aria-label="Profil"><span data-icon="profile"></span><small>Profil</small></button>
+</nav>
 </body></html>
