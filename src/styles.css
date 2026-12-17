@@ -263,3 +263,7 @@ main{min-width:0;padding:22px clamp(18px,3vw,46px) 70px;max-width:1800px;margin:
 .channel-card-copy{min-width:0;display:grid;gap:5px}
 .channel-card-copy b{font-size:15px}
 .channel-card-copy small{font-size:12px;color:#a6afbb;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.nav-item{width:100%;border:0;background:transparent;text-align:left;font:inherit;cursor:pointer}
+.nav-item:hover,.nav-item.active{background:#272727}
+@media(max-width:700px){.menu{display:grid;place-items:center}}
