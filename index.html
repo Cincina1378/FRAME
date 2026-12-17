@@ -15,7 +15,7 @@
 <div class="shell">
 <aside>
 <div class="nav-group">
-<a class="nav-item active" href="#"><span class="nav-ico" data-icon="home"></span><span class="nav-text">Ana sayfa</span></a>
+<button class="nav-item active" type="button" data-library-home><span class="nav-ico" data-icon="home"></span><span class="nav-text">Ana sayfa</span></button>
 <a class="nav-item" href="#videos"><span class="nav-ico" data-icon="shorts"></span><span class="nav-text">Shorts</span></a>
 <button class="nav-item" type="button" data-library-view="subscriptions"><span class="nav-ico" data-icon="subscriptions"></span><span class="nav-text">Abonelikler</span></button>
 <button class="nav-item" id="openMessages" type="button"><span class="nav-ico" data-icon="messages"></span><span class="nav-text">Mesajlar</span></button>
@@ -52,7 +52,7 @@
 <button class="category-tab" data-category="channel">Kanallar</button>
 </div>
 <div class="section-head"><h2 id="feedTitle">Videolar</h2><span class="muted">Topluluk içerikleri</span></div>
-<section class="grid" id="grid"></section>
+<div id="libraryActions" class="library-actions" hidden><div class="playlist-create"><input id="playlistName" maxlength="120" placeholder="Yeni oynatma listesi adı"><input id="playlistDescription" maxlength="500" placeholder="Açıklama (isteğe bağlı)"><select id="playlistVisibility"><option value="private">Gizli</option><option value="unlisted">Bağlantısı olanlar</option><option value="public">Herkese açık</option></select><button id="createPlaylist" class="action">Liste oluştur</button></div><button id="clearWatchHistory" class="action secondary">İzleme geçmişini temizle</button><span id="libraryStatus" class="muted"></span></div><section class="grid" id="grid"></section>
 <section class="empty" id="noVideos" style="display:block;padding:42px 20px;border:1px dashed #414141;border-radius:16px;text-align:center"><h2>Henüz video yok</h2><p class="muted">FLAME topluluğuna ilk videoyu sen yükleyebilirsin.</p></section>
 <div class="empty" id="empty">Bu aramada veya kategoride video bulunamadı.</div>
 <div class="section-head" style="margin-top:38px"><h2>FLAME resmî kanalı</h2><span class="muted">Kurucu platform hesabı</span></div>
