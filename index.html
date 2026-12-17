@@ -10,7 +10,7 @@
 <button class="menu" aria-label="Menü" data-icon="menu"></button>
 <a class="brand" href="/" aria-label="FLAME"><img class="brand-logo" src="https://design.canva.ai/iOUPa0BQHOt1-sl" alt="FLAME" loading="eager"><span>FLAME</span></a>
 <div class="search-wrap"><input id="search" type="search" placeholder="Ara"><button id="searchBtn" aria-label="Ara" data-icon="search"></button></div>
-<div class="top-right"><button class="icon-btn" id="uploadTop" title="Video yükle" data-icon="upload"></button><button class="sign" id="accountBtn">Giriş yap</button></div>
+<div class="top-right"><button class="action secondary ad-studio-open" id="openAdStudio" type="button">Reklam ver</button><button class="icon-btn" id="uploadTop" title="Video yükle" data-icon="upload"></button><button class="sign" id="accountBtn">Giriş yap</button></div>
 </header>
 <div class="shell">
 <aside>
@@ -120,6 +120,7 @@
 <div class="form-row"><label>Dosya içeriği</label><textarea id="developerFileContent" rows="16" spellcheck="false"></textarea></div>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="action secondary" id="developerListFiles">Dosyaları listele</button><button class="action secondary" id="developerLoadFile">Dosyayı aç</button><button class="action" id="developerSaveFile">Güncelleme Yap</button><button class="action secondary" id="developerDeleteFile">Dosyayı sil</button><button class="action secondary" id="developerLock">Paneli kilitle</button></div><p id="developerStatus" class="muted"></p><div id="developerFiles" class="notice" hidden></div></div>
 </div></div>
+<div class="modal" id="adStudioModal"><div class="dialog" style="max-width:560px"><div class="dialog-head"><h2>FLAME reklam başvurusu</h2><button class="close" data-close="adStudioModal">×</button></div><div class="notice">Reklamın yayınlanmadan önce FLAME yönetimi tarafından incelenir. Reklamlar kişisel gezinme takibine göre hedeflenmez.</div><div class="form-row"><label for="adCampaignTitle">Reklam başlığı</label><input id="adCampaignTitle" maxlength="90" placeholder="Reklam başlığı"></div><div class="form-row"><label for="adCampaignFile">Reklam görseli veya videosu</label><input id="adCampaignFile" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime"><small class="muted">Görsel en fazla 8 MB, video en fazla 50 MB.</small></div><div class="form-row"><label for="adCampaignUrl">Yönlendirme bağlantısı</label><input id="adCampaignUrl" type="url" placeholder="https://ornek.com"></div><div class="form-row"><label for="adCampaignDuration">Görsel reklam süresi</label><select id="adCampaignDuration"><option value="6">6 saniye</option><option value="10">10 saniye</option><option value="15">15 saniye</option><option value="20">20 saniye</option></select></div><p class="muted">Yalnızca güvenli, yasal ve yaşa uygun reklamlar onaylanır. FLAME reklamları için şu anda ödeme veya otomatik reklam satın alma sistemi bulunmuyor.</p><button class="action" id="submitAdCampaign" type="button">İncelemeye gönder</button><p id="adCampaignStatus" class="muted" role="status"></p></div></div>
 <div class="modal" id="adminModal"><div class="dialog" style="max-width:760px"><div class="dialog-head"><h2>FLAME Yönetim Paneli</h2><button class="close" data-close="adminModal">×</button></div>
 <div class="notice">Kurucu paneli. Yetkiler sunucuda denetlenir; rastgele JavaScript çalıştırılmaz.</div>
 <div class="admin-stats" id="adminStats"><div><b id="activeCount">0</b><span>Aktif</span></div><div><b id="offlineCount">0</b><span>Çevrimdışı</span></div><div><b id="totalCount">0</b><span>Toplam hesap</span></div></div>
@@ -141,7 +142,7 @@
 <div class="form-row"><label>Özellik ayarları (JSON)</label><textarea id="featureConfig" rows="4">{}</textarea></div>
 <div class="form-row"><label><input id="featureEnabled" type="checkbox" checked> Özelliği etkinleştir</label></div>
 <button class="action" id="applyFeature" type="button">Seçili hesaplara uygula</button><p id="adminStatus" class="muted" role="status"></p>
-<div class="section-head"><h3>Son yönetici işlemleri</h3></div><div id="adminAudit" class="notice">İşlem geçmişi yükleniyor…</div>
+<div class="divider"></div><div class="section-head"><h3>Reklam başvuruları</h3></div><div class="muted">Onaylanan reklamlar videolarda en fazla iki kez gösterilir.</div><div id="adReviewQueue" class="ad-review-queue">Başvurular yükleniyor…</div><div class="section-head"><h3>Son yönetici işlemleri</h3></div><div id="adminAudit" class="notice">İşlem geçmişi yükleniyor…</div>
 </div></div>
 <script type="module" src="/src/app.js"></script>
 </body></html>
