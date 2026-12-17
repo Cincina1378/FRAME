@@ -318,7 +318,7 @@ body.light-theme .brand-logo{background:#fff}
 }
 
 .mobile-bottom-nav{display:none}
-@media(max-width:700px){
+@media(max-width:900px){
  body{padding-bottom:74px}
  .mobile-bottom-nav{position:fixed;z-index:50;left:0;right:0;bottom:0;height:66px;padding:5px 12px calc(5px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-around;background:rgba(17,17,17,.96);backdrop-filter:blur(18px);border-top:1px solid #303030}
  .mobile-bottom-nav>button{min-width:52px;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:transparent;border:0;color:#bdbdbd}
