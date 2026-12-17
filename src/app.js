@@ -665,9 +665,13 @@ $('#clearWatchHistory').addEventListener('click',async()=>{
 
 $('#uploadTop').addEventListener('click',()=>openModal('uploadModal'));
 $('#explore').addEventListener('click',()=>$('#grid').scrollIntoView({behavior:'smooth'}));
-$$('[data-nav-category]').forEach(button=>button.addEventListener('click',()=>{
+$('[data-nav-category]').forEach(button=>button.addEventListener('click',()=>{
  const tab=$('.category-tab[data-category="'+button.dataset.navCategory+'"]');if(tab)tab.click();
 }));
+const themeKey='flame.theme';
+function applyTheme(mode){document.body.classList.toggle('light-theme',mode==='light');localStorage.setItem(themeKey,mode);const slot=$('#themeToggle [data-icon]');if(slot){slot.dataset.icon=mode==='light'?'moon':'sun';renderIcons(slot.parentElement);}}
+applyTheme(localStorage.getItem(themeKey)==='light'?'light':'dark');
+$('#themeToggle').addEventListener('click',()=>applyTheme(document.body.classList.contains('light-theme')?'dark':'light'));
 $$('[data-nav-search]').forEach(button=>button.addEventListener('click',()=>{
  $('#search').value=button.dataset.navSearch;searchAllVideos().catch(e=>{$('#noVideos').textContent=e.message;$('#noVideos').style.display='block';});
 }));
@@ -676,6 +680,7 @@ $$('.category-tab').forEach(b=>b.addEventListener('click',async()=>{
  $$('.nav-item').forEach(x=>x.classList.remove('active'));$('[data-library-home]').classList.toggle('active',b.dataset.category==='all');
  $('#libraryActions').hidden=true;$('#playlistDetailBar').hidden=true;activePlaylistId=null;activeChannelId=null;
  const category=b.dataset.category;
+ document.body.classList.toggle('shorts-mode',category==='short');
  $('#feedTitle').textContent=({all:'Videolar',film:'Filmler',live:'Canlı yayınlar',short:'Shorts',channel:'Kanallar'})[category]||'Videolar';
  await loadPublishedVideos(category);
 }));
