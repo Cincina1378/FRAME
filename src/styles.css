@@ -316,3 +316,17 @@ body.light-theme .brand-logo{background:#fff}
  .shorts-mode #grid{grid-template-columns:minmax(0,1fr);gap:12px}
  .shorts-mode .video-card .thumb{max-height:calc(100dvh - 150px);aspect-ratio:9/16}
 }
+
+.mobile-bottom-nav{display:none}
+@media(max-width:700px){
+ body{padding-bottom:74px}
+ .mobile-bottom-nav{position:fixed;z-index:50;left:0;right:0;bottom:0;height:66px;padding:5px 12px calc(5px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-around;background:rgba(17,17,17,.96);backdrop-filter:blur(18px);border-top:1px solid #303030}
+ .mobile-bottom-nav>button{min-width:52px;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:transparent;border:0;color:#bdbdbd}
+ .mobile-bottom-nav>button span svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ .mobile-bottom-nav small{font-size:10px;line-height:1}
+ .mobile-bottom-nav .mobile-create-button{width:48px;min-width:48px;height:48px;border-radius:16px;background:#f3f3f3;color:#111;box-shadow:0 4px 16px #0005}
+ .mobile-bottom-nav .mobile-create-button span svg{width:27px;height:27px;stroke-width:2.2}
+ .mobile-bottom-nav .mobile-create-button[hidden]{display:none}
+ .top-right .icon-btn{display:none!important}
+ main{padding-bottom:28px}
+}
