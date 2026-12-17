@@ -631,8 +631,8 @@ async function loadLibraryView(view){
 $$('[data-library-view]').forEach(button=>button.addEventListener('click',()=>loadLibraryView(button.dataset.libraryView).catch(e=>{ $('#grid').innerHTML='';$('#noVideos').textContent='Kitaplık yüklenemedi: '+e.message;$('#noVideos').style.display='block';})));
 $('[data-library-home]').addEventListener('click',async()=>{
  activePlaylistId=null;$('#playlistDetailBar').hidden=true;
- $('.nav-item').forEach(x=>x.classList.remove('active'));$('[data-library-home]').classList.add('active');
- $('#libraryActions').hidden=true;$('.category-tab').forEach(x=>x.classList.remove('active'));$('.category-tab[data-category="all"]').classList.add('active');
+ $$('.nav-item').forEach(x=>x.classList.remove('active'));$('[data-library-home]').classList.add('active');
+ $('#libraryActions').hidden=true;$$('.category-tab').forEach(x=>x.classList.remove('active'));$('.category-tab[data-category="all"]').classList.add('active');
  $('#feedTitle').textContent='Videolar';await loadPublishedVideos('all');
 });
 $('#showPlaylistCreate').addEventListener('click',()=>{$('#playlistCreatePanel').hidden=!$('#playlistCreatePanel').hidden;$('#playlistName').focus();});
@@ -665,13 +665,13 @@ $('#clearWatchHistory').addEventListener('click',async()=>{
 
 $('#uploadTop').addEventListener('click',()=>openModal('uploadModal'));
 $('#explore').addEventListener('click',()=>$('#grid').scrollIntoView({behavior:'smooth'}));
-$('[data-nav-category]').forEach(button=>button.addEventListener('click',()=>{
+$$('[data-nav-category]').forEach(button=>button.addEventListener('click',()=>{
  const tab=$('.category-tab[data-category="'+button.dataset.navCategory+'"]');if(tab)tab.click();
 }));
-$('[data-nav-search]').forEach(button=>button.addEventListener('click',()=>{
+$$('[data-nav-search]').forEach(button=>button.addEventListener('click',()=>{
  $('#search').value=button.dataset.navSearch;searchAllVideos().catch(e=>{$('#noVideos').textContent=e.message;$('#noVideos').style.display='block';});
 }));
-$('.category-tab').forEach(b=>b.addEventListener('click',async()=>{
+$$('.category-tab').forEach(b=>b.addEventListener('click',async()=>{
  $$('.category-tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');
  $$('.nav-item').forEach(x=>x.classList.remove('active'));$('[data-library-home]').classList.toggle('active',b.dataset.category==='all');
  $('#libraryActions').hidden=true;$('#playlistDetailBar').hidden=true;activePlaylistId=null;activeChannelId=null;
@@ -886,14 +886,14 @@ async function loadPublishedVideos(category='all'){
   const {data,error}=await supabase.from('live_streams').select('id,title,description,playback_url,owner_id,channel_id,started_at').eq('status','live').order('started_at',{ascending:false}).limit(36);
   if(error){empty.style.display='block';empty.textContent='Canlı yayınlar yüklenemedi: '+error.message;return;}
   const rows=data||[];grid.innerHTML=rows.map(v=>'<article class="video-card" data-src="'+escapeHtml(v.playback_url||'')+'" data-title="'+escapeHtml(v.title)+'" data-kind="live" data-owner-id="'+v.owner_id+'" data-channel-id="'+v.channel_id+'"><div class="thumb"><div class="live-cover">CANLI</div></div><div class="video-meta"><div><p class="video-title">'+escapeHtml(v.title)+'</p><div class="video-sub">FLAME canlı yayını</div></div></div></article>').join('');
-  empty.style.display=rows.length?'none':'block';$('.video-card').forEach(c=>c.addEventListener('click',()=>playCard(c)));return;
+  empty.style.display=rows.length?'none':'block';$$('.video-card').forEach(c=>c.addEventListener('click',()=>playCard(c)));return;
  }
  if(category==='channel'){
   const {data,error}=await supabase.from('channels').select('id,name,handle,description,owner_id,avatar_url').order('created_at',{ascending:false}).limit(36);
   if(error){empty.style.display='block';empty.textContent='Kanallar yüklenemedi: '+error.message;return;}
   const rows=data||[];grid.innerHTML=rows.map(v=>'<button type="button" class="channel-card" data-channel-id="'+v.id+'" data-channel-name="'+escapeHtml(v.name)+'"><span class="channel-avatar">'+(v.avatar_url?'<img src="'+escapeHtml(v.avatar_url)+'" alt="">':'F')+'</span><span class="channel-card-copy"><b>'+escapeHtml(v.name)+'</b><small>@'+escapeHtml(v.handle)+'</small><small>'+escapeHtml(v.description||'')+'</small></span></button>').join('');
   empty.style.display=rows.length?'none':'block';
-  $('.channel-card').forEach(card=>card.addEventListener('click',async()=>{
+  $$('.channel-card').forEach(card=>card.addEventListener('click',async()=>{
    const channelId=card.dataset.channelId,name=card.dataset.channelName;
    const {data:videos,error:videoError}=await supabase.from('videos').select('id,title,description,video_url,thumbnail_url,owner_id,channel_id,published_at,content_type,is_paid_promotion').eq('channel_id',channelId).eq('visibility','public').not('published_at','is',null).order('published_at',{ascending:false}).limit(48);
    if(videoError){$('#noVideos').textContent='Kanal videoları yüklenemedi: '+videoError.message;$('#noVideos').style.display='block';return;}
@@ -913,7 +913,7 @@ async function loadPublishedVideos(category='all'){
  const videos=data||[];
  grid.innerHTML=videos.map(v=>'<article class="video-card" data-video-id="'+v.id+'" data-channel-id="'+v.channel_id+'" data-owner-id="'+v.owner_id+'" data-kind="'+v.content_type+'" data-src="'+escapeHtml(v.video_url||'')+'" data-title="'+escapeHtml(v.title)+'" data-description="'+escapeHtml(v.description||'')+'" data-poster="'+escapeHtml(v.thumbnail_url||'')+'" data-paid-promotion="'+(v.is_paid_promotion?'true':'false')+'"><div class="thumb">'+(v.thumbnail_url?'<img src="'+escapeHtml(v.thumbnail_url)+'" alt="">':'<div class="thumb-placeholder">FLAME</div>')+(v.content_type==='short'?'<span class="content-tag">SHORTS</span>':'')+(v.is_paid_promotion?'<span class="paid-promo-badge">Ücretli tanıtım</span>':'')+'</div><div class="video-meta"><div><p class="video-title">'+escapeHtml(v.title)+'</p><div class="video-sub">'+new Date(v.published_at).toLocaleDateString('tr-TR')+' · '+escapeHtml(v.age_rating)+'</div></div></div></article>').join('');
  empty.style.display=videos.length?'none':'block';
- $('.video-card').forEach(c=>c.addEventListener('click',()=>playCard(c)));
+ $$('.video-card').forEach(c=>c.addEventListener('click',()=>playCard(c)));
 }
 $('#previewUpload').addEventListener('click',async()=>{
  const videoFile=$('#videoFile').files[0],thumbnailFile=$('#coverFile').files[0]||null;
