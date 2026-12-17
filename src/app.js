@@ -586,6 +586,9 @@ async function loadPlayerDetails(){
  $('#likeVideo').textContent=(ownLike.data?'Beğenildi':'Beğen')+' '+(likes.count||0);
  $('#subscribeChannel').textContent=subscription.data?'Abone olundu':'Abone ol';
  $('#subscribeChannel').dataset.subscribed=subscription.data?'true':'false';
+ const {data:playlists}=user?await supabase.from('playlists').select('id,title').eq('owner_id',user.id).order('created_at',{ascending:false}):{data:[]};
+ $('#playlistAddSelect').innerHTML='<option value="">Oynatma listesi seç</option>'+(playlists||[]).map(p=>'<option value="'+p.id+'">'+escapeHtml(p.title)+'</option>').join('');
+ $('#playlistAddSelect').disabled=!user||!playlists?.length;$('#addVideoToPlaylist').disabled=!user||!playlists?.length;
  $('#playerChapters').innerHTML=(chapters.data||[]).map(c=>'<button class="chapter-jump" data-seconds="'+c.start_seconds+'">'+formatTime(c.start_seconds)+' · '+escapeHtml(c.title)+'</button>').join('')||'Bölüm yok.';
  const {data:polls}=await supabase.from('video_polls').select('id,question').eq('video_id',selectedVideo.id).limit(1);
  const poll=polls?.[0];const pollPanel=$('#videoPollPanel');
@@ -604,6 +607,14 @@ async function loadPlayerDetails(){
  $('#commentList').innerHTML=(comments.data||[]).map(c=>'<div class="comment"><b>'+escapeHtml(byId[c.user_id]?.display_name||byId[c.user_id]?.username||'FLAME kullanıcısı')+'</b><p>'+escapeHtml(c.content)+'</p>'+(Number.isInteger(c.video_timestamp_seconds)?'<button class="timestamp-jump" data-seconds="'+c.video_timestamp_seconds+'">'+formatTime(c.video_timestamp_seconds)+'</button>':'')+'</div>').join('')||'<p class="muted">Henüz yorum yok.</p>';
  $$('.chapter-jump,.timestamp-jump').forEach(b=>b.addEventListener('click',()=>{$('#player').currentTime=Number(b.dataset.seconds);$('#player').play().catch(()=>{});}));
 }
+$('#addVideoToPlaylist').addEventListener('click',async()=>{
+ const playlistId=$('#playlistAddSelect').value;
+ if(!selectedVideo?.id||!playlistId){$('#commentStatus').textContent='Önce bir oynatma listesi seç.';return;}
+ const button=$('#addVideoToPlaylist');button.disabled=true;
+ try{const {error}=await supabase.from('playlist_items').insert({playlist_id:playlistId,video_id:selectedVideo.id});if(error){if(error.code==='23505')throw new Error('Bu video listede zaten var.');throw error;}$('#commentStatus').textContent='Video oynatma listene eklendi.';}
+ catch(e){$('#commentStatus').textContent=e.message||'Video listeye eklenemedi.';}
+ finally{button.disabled=false;}
+});
 $('#likeVideo').addEventListener('click',async()=>{
  if(!selectedVideo)return;const {data:{user}}=await supabase.auth.getUser();if(!user){$('#commentStatus').textContent='Beğenmek için giriş yap.';return;}
  try{await toggleVideoLike(selectedVideo.id,$('#likeVideo').dataset.liked==='true');await loadPlayerDetails();}catch(e){$('#commentStatus').textContent=e.message;}
