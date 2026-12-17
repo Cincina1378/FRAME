@@ -22,16 +22,19 @@ $$('[data-close]').forEach(b=>b.addEventListener('click',()=>closeModal(b.datase
 $$('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m&&!['breakReminder','familyTimeModal'].includes(m.id))closeModal(m.id)}));
 let authMode='login';
 function setMode(mode='login'){
- authMode='login';
+ authMode=mode==='signup'?'signup':'login';
  $('#authPassword').value='';
  $('#authStatus').textContent='';
- $('#authSend').textContent='Giriş yap';
- $('#accountHeading').textContent='FLAME hesabına giriş yap';
- $('#loginMode').className='action';
- $('#displayNameRow').hidden=true;
- $('#authEmailRow').hidden=true;
- $('#authEmail').required=false;
- $('#authPassword').autocomplete='current-password';
+ $('#authSend').textContent=authMode==='signup'?'Hesap oluştur':'Giriş yap';
+ $('#accountHeading').textContent=authMode==='signup'?'FLAME hesabını oluştur':'FLAME hesabına giriş yap';
+ $('#loginMode').classList.toggle('active',authMode==='login');
+ $('#signupMode').classList.toggle('active',authMode==='signup');
+ $('#displayNameRow').hidden=authMode!=='signup';
+ $('#authEmailRow').hidden=authMode!=='signup';
+ $('#authEmail').required=authMode==='signup';
+ $('#authPassword').autocomplete=authMode==='signup'?'new-password':'current-password';
+ $('#authHint').textContent=authMode==='signup'?'Kullanıcı adını, e-posta adresini ve güvenli bir şifre belirle.':'Kullanıcı adın veya e-posta adresinle giriş yap.';
+ $('#rememberedAccounts').hidden=authMode==='signup';
  renderRememberedAccounts();
 }
 function renderRememberedAccounts(){
@@ -42,6 +45,8 @@ function renderRememberedAccounts(){
  root.querySelectorAll('[data-account-email]').forEach(b=>b.addEventListener('click',()=>{$('#authUsername').value=b.dataset.accountUsername;$('#authEmail').value=b.dataset.accountEmail;$('#authPassword').focus();}));
 }
 $('#loginMode').addEventListener('click',()=>setMode('login'));
+$('#signupMode').addEventListener('click',()=>setMode('signup'));
+$('#menuToggle').addEventListener('click',()=>{const collapsed=document.body.classList.toggle('sidebar-collapsed');$('#menuToggle').setAttribute('aria-expanded',String(!collapsed));});
 async function renderAccount(session){
  const signed=!!session;$('#authForm').hidden=signed;$('#signedInPanel').hidden=!signed;
  if(signed){
@@ -55,34 +60,47 @@ async function renderAccount(session){
 }
 $('#accountBtn').addEventListener('click',async()=>{const {data:{session}}=await supabase.auth.getSession();await renderAccount(session);if(!session)setMode('login');openModal('accountModal')});
 $('#authSend').addEventListener('click',async()=>{
- const identity=$('#authUsername').value.trim();
- const password=$('#authPassword').value;
- if(!identity){$('#authStatus').textContent='Kullanıcı adını veya e-posta adresini yaz.';return;}
- if(password.length<8){$('#authStatus').textContent='Şifre en az 8 karakter olmalı.';return;}
- $('#authSend').disabled=true;$('#authStatus').textContent='Giriş yapılıyor…';
+ const identity=$('#authUsername').value.trim(),password=$('#authPassword').value;
+ const button=$('#authSend'),status=$('#authStatus');
+ if(authMode==='signup'){
+  const username=identity.toLowerCase(),email=$('#authEmail').value.trim().toLowerCase(),displayName=$('#authDisplayName').value.trim();
+  if(!/^[a-z0-9_]{3,32}$/.test(username)){status.textContent='Kullanıcı adı 3–32 karakter olmalı; yalnızca İngilizce harf, rakam ve alt çizgi kullan.';return;}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){status.textContent='Geçerli bir e-posta adresi yaz.';return;}
+  if(displayName.length<2||displayName.length>40){status.textContent='Görünen ad 2–40 karakter olmalı.';return;}
+  if(password.length<8){status.textContent='Şifre en az 8 karakter olmalı.';return;}
+  button.disabled=true;status.textContent='Hesap oluşturuluyor…';
+  try{
+   const {data,error}=await supabase.auth.signUp({email,password,options:{data:{username,display_name:displayName}}});
+   if(error)throw error;
+   if(data.session){
+    rememberAccount({username,email});await renderAccount(data.session);status.textContent='FLAME hesabın oluşturuldu.';setTimeout(()=>closeModal('accountModal'),900);
+   }else{
+    status.textContent='Kayıt isteğin alındı. E-posta adresine gelen doğrulama bağlantısını aç; ardından kullanıcı adınla giriş yapabilirsin.';
+   }
+  }catch(error){status.textContent='Hesap oluşturulamadı: '+(error.message||'Beklenmeyen hata');}
+  finally{button.disabled=false;}
+  return;
+ }
+ if(!identity){status.textContent='Kullanıcı adını veya e-posta adresini yaz.';return;}
+ if(password.length<8){status.textContent='Şifre en az 8 karakter olmalı.';return;}
+ button.disabled=true;status.textContent='Giriş yapılıyor…';
  try{
   let result;
   if(identity.includes('@')){
-   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identity)) throw new Error('E-posta adresi geçerli değil.');
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identity))throw new Error('E-posta adresi geçerli değil.');
    result=await supabase.auth.signInWithPassword({email:identity.toLowerCase(),password});
   }else{
-   const response=await fetch('https://ymvengayvadnsfuzcmuc.supabase.co/functions/v1/username-login',{
-    method:'POST',headers:{'Content-Type':'application/json','apikey':'sb_publishable_CaQu_oWtVHtfODin6XlJeg_j7nxjhNL'},
-    body:JSON.stringify({username:identity,password})
-   });
-   const payload=await response.json();
-   if(!response.ok)throw new Error(payload.error||'Kullanıcı adı veya şifre hatalı.');
+   const response=await fetch('https://ymvengayvadnsfuzcmuc.supabase.co/functions/v1/username-login',{method:'POST',headers:{'Content-Type':'application/json','apikey':'sb_publishable_CaQu_oWtVHtfODin6XlJeg_j7nxjhNL'},body:JSON.stringify({username:identity,password})});
+   const payload=await response.json();if(!response.ok)throw new Error(payload.error||'Kullanıcı adı veya şifre hatalı.');
    result=await supabase.auth.setSession({access_token:payload.access_token,refresh_token:payload.refresh_token});
   }
   if(result.error)throw result.error;
   const session=result.data.session;
   const {data:profile}=await supabase.from('profiles').select('username').eq('id',session.user.id).maybeSingle();
-  rememberAccount({username:profile?.username||identity,email:session.user.email||''});
-  await renderAccount(session);
-  $('#authStatus').textContent='Giriş başarılı.';
-  setTimeout(()=>closeModal('accountModal'),650);
- }catch(error){$('#authStatus').textContent='Giriş yapılamadı: '+(error.message||'Beklenmeyen hata');}
- finally{$('#authSend').disabled=false;}
+  rememberAccount({username:profile?.username||identity,email:session.user.email||''});await renderAccount(session);
+  status.textContent='Giriş başarılı.';setTimeout(()=>closeModal('accountModal'),650);
+ }catch(error){status.textContent='Giriş yapılamadı: '+(error.message||'Beklenmeyen hata');}
+ finally{button.disabled=false;}
 });
 $('#authSignOut').addEventListener('click',async()=>{const {error}=await supabase.auth.signOut();if(error){$('#signedInText').textContent='Çıkış yapılamadı: '+error.message;return;}await renderAccount(null);setMode('login');$('#authUsername').value='';$('#authPassword').value='';closeModal('accountModal')});
 supabase.auth.onAuthStateChange((_event,session)=>{queueMicrotask(()=>renderAccount(session))});
