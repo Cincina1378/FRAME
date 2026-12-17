@@ -465,14 +465,14 @@ function renderLibraryVideos(rows){
  grid.innerHTML=videos.map(v=>'<article class="video-card" data-video-id="'+v.id+'" data-channel-id="'+(v.channel_id||'')+'" data-owner-id="'+v.owner_id+'" data-kind="'+v.content_type+'" data-src="'+escapeHtml(v.video_url||'')+'" data-title="'+escapeHtml(v.title)+'" data-description="'+escapeHtml(v.description||'')+'" data-poster="'+escapeHtml(v.thumbnail_url||'')+'"><div class="thumb">'+(v.thumbnail_url?'<img src="'+escapeHtml(v.thumbnail_url)+'" alt="">':'<div class="thumb-placeholder">FLAME</div>')+(v.content_type==='short'?'<span class="content-tag">SHORTS</span>':'')+'</div><div class="video-meta"><div><p class="video-title">'+escapeHtml(v.title)+'</p><div class="video-sub">'+new Date(v.published_at).toLocaleDateString('tr-TR')+'</div></div></div></article>').join('');
  empty.style.display=videos.length?'none':'block';
  if(!videos.length)empty.textContent='Bu bölümde henüz içerik yok.';
- $('.video-card').forEach(card=>card.addEventListener('click',()=>playCard(card)));
+ $$('.video-card').forEach(card=>card.addEventListener('click',()=>playCard(card)));
 }
 async function loadLibraryView(view){
  const {data:{user}}=await supabase.auth.getUser();
  if(!user){setMode('login');openModal('accountModal');return;}
- $('.nav-item').forEach(x=>x.classList.remove('active'));
+ $$('.nav-item').forEach(x=>x.classList.remove('active'));
  const active=$('[data-library-view="'+view+'"]');if(active)active.classList.add('active');
- $('.category-tab').forEach(x=>x.classList.remove('active'));
+ $$('.category-tab').forEach(x=>x.classList.remove('active'));
  const labels={subscriptions:'Abonelikler',history:'İzleme geçmişi',playlists:'Oynatma listelerin',liked:'Beğendiğin videolar'};
  $('#feedTitle').textContent=labels[view]||'Kitaplığım';
  $('#grid').innerHTML='<div class="notice">İçerikler yükleniyor…</div>';
@@ -504,7 +504,7 @@ async function loadLibraryView(view){
   if(error)throw error;
   if(!lists?.length){$('#grid').innerHTML='';$('#noVideos').textContent='Henüz oynatma listesi oluşturmadın.';$('#noVideos').style.display='block';return;}
   $('#grid').innerHTML=lists.map(p=>'<button type="button" class="playlist-card" data-playlist-id="'+p.id+'"><span class="playlist-art">FLAME</span><b>'+escapeHtml(p.title)+'</b><small>'+escapeHtml(p.description||'Açıklama yok')+' · '+escapeHtml(p.visibility)+'</small></button>').join('');
-  $('.playlist-card').forEach(button=>button.addEventListener('click',async()=>{
+  $$('.playlist-card').forEach(button=>button.addEventListener('click',async()=>{
    const {data:items,error:itemError}=await supabase.from('playlist_items').select('video_id').eq('playlist_id',button.dataset.playlistId).order('sort_order');
    if(itemError){$('#noVideos').textContent=itemError.message;$('#noVideos').style.display='block';return;}
    const itemIds=(items||[]).map(x=>x.video_id);
@@ -515,10 +515,10 @@ async function loadLibraryView(view){
   }));
  }
 }
-$('[data-library-view]').forEach(button=>button.addEventListener('click',()=>loadLibraryView(button.dataset.libraryView).catch(e=>{ $('#grid').innerHTML='';$('#noVideos').textContent='Kitaplık yüklenemedi: '+e.message;$('#noVideos').style.display='block';})));
+$$('[data-library-view]').forEach(button=>button.addEventListener('click',()=>loadLibraryView(button.dataset.libraryView).catch(e=>{ $('#grid').innerHTML='';$('#noVideos').textContent='Kitaplık yüklenemedi: '+e.message;$('#noVideos').style.display='block';})));
 $('[data-library-home]').addEventListener('click',async()=>{
- $('.nav-item').forEach(x=>x.classList.remove('active'));$('[data-library-home]').classList.add('active');
- $('#libraryActions').hidden=true;$('.category-tab').forEach(x=>x.classList.remove('active'));$('.category-tab[data-category="all"]').classList.add('active');
+ $$('.nav-item').forEach(x=>x.classList.remove('active'));$('[data-library-home]').classList.add('active');
+ $('#libraryActions').hidden=true;$$('.category-tab').forEach(x=>x.classList.remove('active'));$('.category-tab[data-category="all"]').classList.add('active');
  $('#feedTitle').textContent='Videolar';await loadPublishedVideos('all');
 });
 $('#createPlaylist').addEventListener('click',async()=>{
@@ -539,9 +539,9 @@ $('#clearWatchHistory').addEventListener('click',async()=>{
 
 $('#uploadTop').addEventListener('click',()=>openModal('uploadModal'));
 $('#explore').addEventListener('click',()=>$('#grid').scrollIntoView({behavior:'smooth'}));
-$('.category-tab').forEach(b=>b.addEventListener('click',async()=>{
- $('.category-tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');
- $('.nav-item').forEach(x=>x.classList.remove('active'));$('[data-library-home]').classList.toggle('active',b.dataset.category==='all');
+$$('.category-tab').forEach(b=>b.addEventListener('click',async()=>{
+ $$('.category-tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');
+ $$('.nav-item').forEach(x=>x.classList.remove('active'));$('[data-library-home]').classList.toggle('active',b.dataset.category==='all');
  $('#libraryActions').hidden=true;
  const category=b.dataset.category;
  $('#feedTitle').textContent=({all:'Videolar',film:'Filmler',live:'Canlı yayınlar',short:'Shorts',channel:'Kanallar'})[category]||'Videolar';
@@ -638,7 +638,7 @@ $$('.flame-questions button').forEach(b=>b.addEventListener('click',()=>{$('#fla
 $('#askFlame').addEventListener('click',()=>{$('#flameAnswer').textContent='FLAME video asistanı için yapay zekâ bağlantısı henüz kurulmadı.';});
 function filter(){
  const q=$('#search').value.toLocaleLowerCase('tr'),kind=$('.category-tab.active')?.dataset.category||'all';let count=0;
- $('.video-card').forEach(c=>{const type=c.dataset.kind||'video';const kindMatch=kind==='all'||(kind==='film'&&type==='film')||(kind==='short'&&type==='short')||(kind==='live'&&type==='live')||(kind==='channel'&&c.classList.contains('channel-card'));const ok=kindMatch&&(c.dataset.title||c.textContent).toLocaleLowerCase('tr').includes(q);c.style.display=ok?'':'none';if(ok)count++;});
+ $$('.video-card').forEach(c=>{const type=c.dataset.kind||'video';const kindMatch=kind==='all'||(kind==='film'&&type==='film')||(kind==='short'&&type==='short')||(kind==='live'&&type==='live')||(kind==='channel'&&c.classList.contains('channel-card'));const ok=kindMatch&&(c.dataset.title||c.textContent).toLocaleLowerCase('tr').includes(q);c.style.display=ok?'':'none';if(ok)count++;});
  $('#empty').style.display=count?'none':'block';
 }
 $('#search').addEventListener('input',filter);$('#searchBtn').addEventListener('click',filter);
@@ -651,7 +651,7 @@ async function loadPublishedVideos(category='all'){
   const {data,error}=await supabase.from('live_streams').select('id,title,description,playback_url,owner_id,channel_id,started_at').eq('status','live').order('started_at',{ascending:false}).limit(36);
   if(error){empty.style.display='block';empty.textContent='Canlı yayınlar yüklenemedi: '+error.message;return;}
   const rows=data||[];grid.innerHTML=rows.map(v=>'<article class="video-card" data-src="'+escapeHtml(v.playback_url||'')+'" data-title="'+escapeHtml(v.title)+'" data-kind="live" data-owner-id="'+v.owner_id+'" data-channel-id="'+v.channel_id+'"><div class="thumb"><div class="live-cover">CANLI</div></div><div class="video-meta"><div><p class="video-title">'+escapeHtml(v.title)+'</p><div class="video-sub">FLAME canlı yayını</div></div></div></article>').join('');
-  empty.style.display=rows.length?'none':'block';$$('.video-card').forEach(c=>c.addEventListener('click',()=>playCard(c)));return;
+  empty.style.display=rows.length?'none':'block';$$$('.video-card').forEach(c=>c.addEventListener('click',()=>playCard(c)));return;
  }
  if(category==='channel'){
   const {data,error}=await supabase.from('channels').select('id,name,handle,description,owner_id,avatar_url').order('created_at',{ascending:false}).limit(36);
@@ -670,7 +670,7 @@ async function loadPublishedVideos(category='all'){
  const videos=data||[];
  grid.innerHTML=videos.map(v=>'<article class="video-card" data-video-id="'+v.id+'" data-channel-id="'+v.channel_id+'" data-owner-id="'+v.owner_id+'" data-kind="'+v.content_type+'" data-src="'+escapeHtml(v.video_url||'')+'" data-title="'+escapeHtml(v.title)+'" data-description="'+escapeHtml(v.description||'')+'" data-poster="'+escapeHtml(v.thumbnail_url||'')+'"><div class="thumb">'+(v.thumbnail_url?'<img src="'+escapeHtml(v.thumbnail_url)+'" alt="">':'<div class="thumb-placeholder">FLAME</div>')+(v.content_type==='short'?'<span class="content-tag">SHORTS</span>':'')+'</div><div class="video-meta"><div><p class="video-title">'+escapeHtml(v.title)+'</p><div class="video-sub">'+new Date(v.published_at).toLocaleDateString('tr-TR')+' · '+escapeHtml(v.age_rating)+'</div></div></div></article>').join('');
  empty.style.display=videos.length?'none':'block';
- $$('.video-card').forEach(c=>c.addEventListener('click',()=>playCard(c)));
+ $$$('.video-card').forEach(c=>c.addEventListener('click',()=>playCard(c)));
 }
 $('#previewUpload').addEventListener('click',async()=>{
  const videoFile=$('#videoFile').files[0],thumbnailFile=$('#coverFile').files[0]||null;
