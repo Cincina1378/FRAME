@@ -2,7 +2,7 @@ import { supabase } from "../lib/supabase.js";
 const BUCKET="flame-media",MAX_BYTES=50*1024*1024;
 const VIDEO_TYPES=new Set(["video/mp4","video/webm","video/quicktime"]),IMAGE_TYPES=new Set(["image/jpeg","image/png","image/webp"]);
 function safeExtension(file,fallback){const ext=String(file.name.split(".").pop()||fallback).toLowerCase().replace(/[^a-z0-9]/g,"");return ext.slice(0,8)||fallback;}
-export async function publishVideo({videoFile,thumbnailFile,title,description,contentType="video",ageRating="general"}){
+export async function publishVideo({videoFile,thumbnailFile,title,description,contentType="video",ageRating="general",isPaidPromotion=false}){
  const {data:{user},error:userError}=await supabase.auth.getUser();if(userError||!user)throw new Error("Video yayınlamak için önce giriş yap.");
  const {data:controls}=await supabase.from("family_controls").select("disable_uploads").eq("child_id",user.id).maybeSingle();
  if(controls?.disable_uploads)throw new Error("Aile kontrolü video yüklemeyi kapattı.");
@@ -18,7 +18,7 @@ export async function publishVideo({videoFile,thumbnailFile,title,description,co
  const videoUrl=supabase.storage.from(BUCKET).getPublicUrl(videoPath).data.publicUrl;
  let thumbnailUrl=null,thumbnailPath=null;
  if(thumbnailFile){thumbnailPath=user.id+"/thumbnails/"+nonce+"."+safeExtension(thumbnailFile,"jpg");const {error}=await supabase.storage.from(BUCKET).upload(thumbnailPath,thumbnailFile,{contentType:thumbnailFile.type,cacheControl:"3600",upsert:false});if(error){await supabase.storage.from(BUCKET).remove([videoPath]);throw new Error("Kapak yüklenemedi: "+error.message);}thumbnailUrl=supabase.storage.from(BUCKET).getPublicUrl(thumbnailPath).data.publicUrl;}
- const {data:row,error:insertError}=await supabase.from("videos").insert({channel_id:channel.id,owner_id:user.id,title:cleanTitle,description:String(description||"").trim().slice(0,5000),video_url:videoUrl,thumbnail_url:thumbnailUrl,visibility:"public",content_type:contentType,age_rating:ageRating,published_at:new Date().toISOString()}).select("id,title,description,video_url,thumbnail_url,owner_id,channel_id,published_at,content_type,age_rating").single();
+ const {data:row,error:insertError}=await supabase.from("videos").insert({channel_id:channel.id,owner_id:user.id,title:cleanTitle,description:String(description||"").trim().slice(0,5000),video_url:videoUrl,thumbnail_url:thumbnailUrl,visibility:"public",content_type:contentType,age_rating:ageRating,is_paid_promotion:Boolean(isPaidPromotion),published_at:new Date().toISOString()}).select("id,title,description,video_url,thumbnail_url,owner_id,channel_id,published_at,content_type,age_rating,is_paid_promotion").single();
  if(insertError){await supabase.storage.from(BUCKET).remove([videoPath,...(thumbnailPath?[thumbnailPath]:[])]);throw new Error("Video kaydı oluşturulamadı: "+insertError.message);}
  return row;
 }
