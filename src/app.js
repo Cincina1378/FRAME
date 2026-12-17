@@ -284,15 +284,27 @@ $('#sendMessage').addEventListener('click',async()=>{
 });
 $('#messageText').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#sendMessage').click();}});
 $('#createGroup').addEventListener('click',async()=>{
- const title=$('#groupTitle').value.trim(),names=$('#groupMembers').value.split(',').map(x=>x.trim().replace(/^@/,'').toLowerCase()).filter(Boolean);
- if(!title||!names.length){$('#messageStatus').textContent='Grup adı ve en az bir kullanıcı adı gerekli.';return;}
+ const title=$('#groupTitle').value.trim(),names=[...new Set($('#groupMembers').value.split(/[\\s,;]+/).map(x=>x.trim().replace(/^@/,'').toLowerCase()).filter(Boolean))];
+ if(!title||!names.length){$('#messageStatus').textContent='Grup adı ve en az bir @kullanıcıadı gerekli.';return;}
+ if(names.some(name=>!/^[a-z0-9_.-]{2,32}$/.test(name))){$('#messageStatus').textContent='Kullanıcı adlarını @ işaretiyle veya işaretsiz yaz. Birden fazla kişiyi virgül ya da alt alta ayır.';return;}
+ const button=$('#createGroup');button.disabled=true;$('#messageStatus').textContent='Kullanıcılar kontrol ediliyor…';
  try{
-  const {data:profiles,error}=await supabase.from('profiles').select('id,username').in('username',names);
-  if(error)throw error;if((profiles||[]).length!==names.length)throw new Error('Kullanıcı adlarından biri bulunamadı.');
-  const group=await createGroupChat(title,profiles.map(p=>p.id));$('#groupTitle').value='';$('#groupMembers').value='';activeGroup=group;activeConversation=null;
-  $('#dmChatHeader').innerHTML=dmAvatar(title)+'<div><b>'+escapeHtml(title)+'</b><small>FLAME grup sohbeti</small></div>';
-  $('#messageText').disabled=false;$('#sendMessage').disabled=false;await renderDmInbox();await loadGroupMessages();
- }catch(e){$('#messageStatus').textContent=e.message;}
+  const {data:{user}}=await supabase.auth.getUser();if(!user)throw new Error('Önce FLAME hesabına giriş yap.');
+  const profiles=[];
+  for(const username of names){
+   const {data:profile,error}=await supabase.from('profiles').select('id,username,display_name').ilike('username',username).maybeSingle();
+   if(error)throw error;
+   if(!profile)throw new Error('@'+username+' adlı kullanıcı bulunamadı. Kullanıcı adını kontrol et.');
+   if(profile.id!==user.id)profiles.push(profile);
+  }
+  const memberIds=[...new Set(profiles.map(p=>p.id))];
+  if(!memberIds.length)throw new Error('Gruba kendin dışında en az bir kullanıcı eklemelisin.');
+  const group=await createGroupChat(title,memberIds);$('#groupTitle').value='';$('#groupMembers').value='';activeGroup=group;activeConversation=null;
+  $('#dmChatHeader').innerHTML=dmAvatar(title)+'<div><b>'+escapeHtml(title)+'</b><small>'+memberIds.length+' üye · FLAME grup sohbeti</small></div>';
+  $('#messageText').disabled=false;$('#sendMessage').disabled=false;$('#messageText').placeholder='Gruba mesaj yaz...';
+  await renderDmInbox();await loadGroupMessages();$('#messageStatus').textContent='Grup oluşturuldu.';
+ }catch(e){$('#messageStatus').textContent=e.message||'Grup oluşturulamadı.';}
+ finally{button.disabled=false;}
 });
 async function loadGroupList(){try{const groups=await listMyGroups();$('#groupList').textContent=groups.length?groups.map(g=>g.title).join(' · '):'Henüz grup yok.';}catch{}}
 async function loadNotificationsPanel(){
