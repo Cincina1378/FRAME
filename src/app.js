@@ -652,7 +652,24 @@ function filter(){
  $$('.video-card').forEach(c=>{const type=c.dataset.kind||'video';const kindMatch=kind==='all'||(kind==='film'&&type==='film')||(kind==='short'&&type==='short')||(kind==='live'&&type==='live')||(kind==='channel'&&c.classList.contains('channel-card'));const ok=kindMatch&&(c.dataset.title||c.textContent).toLocaleLowerCase('tr').includes(q);c.style.display=ok?'':'none';if(ok)count++;});
  $('#empty').style.display=count?'none':'block';
 }
-$('#search').addEventListener('input',filter);$('#searchBtn').addEventListener('click',filter);
+$('#search').addEventListener('input',filter);
+
+async function searchAllVideos(){
+ const term=$('#search').value.trim().replace(/[%,_()]/g,' ').replace(/\s+/g,' ');
+ if(!term){await loadPublishedVideos($('.category-tab.active')?.dataset.category||'all');return;}
+ $('#feedTitle').textContent='Arama: '+term;$('#grid').innerHTML='<div class="notice">FLAME genelinde aranıyor…</div>';$('#noVideos').style.display='none';
+ const {data:{user}}=await supabase.auth.getUser();
+ const {data:profile}=user?await supabase.from('profiles').select('age_band').eq('id',user.id).maybeSingle():{data:null};
+ let query=supabase.from('videos').select('id,title,description,video_url,thumbnail_url,owner_id,channel_id,published_at,content_type').eq('visibility','public').not('published_at','is',null).or('title.ilike.%'+term+'%,description.ilike.%'+term+'%');
+ if(profile?.age_band!=='18_plus')query=query.neq('age_rating','18_plus');
+ const {data,error}=await query.order('published_at',{ascending:false}).limit(48);
+ if(error){$('#grid').innerHTML='';$('#noVideos').textContent='Arama yapılamadı: '+error.message;$('#noVideos').style.display='block';return;}
+ renderLibraryVideos(data||[]);
+ if(!data?.length){$('#noVideos').textContent='Bu aramayla eşleşen video bulunamadı.';$('#noVideos').style.display='block';}
+}
+$('#searchBtn').addEventListener('click',()=>searchAllVideos().catch(e=>{$('#noVideos').textContent=e.message;$('#noVideos').style.display='block';}));
+$('#search').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchAllVideos().catch(err=>{$('#noVideos').textContent=err.message;$('#noVideos').style.display='block';});}});
+
 let videoUrl='',coverUrl='';
 $('#videoFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;if(videoUrl)URL.revokeObjectURL(videoUrl);videoUrl=URL.createObjectURL(f);$('#videoPreview').innerHTML='';const v=document.createElement('video');v.controls=true;v.src=videoUrl;$('#videoPreview').append(v);});
 $('#coverFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;if(coverUrl)URL.revokeObjectURL(coverUrl);coverUrl=URL.createObjectURL(f);$('#coverPreview').innerHTML='';const img=document.createElement('img');img.src=coverUrl;img.alt='Seçilen kapak';$('#coverPreview').append(img);});
