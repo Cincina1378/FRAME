@@ -152,3 +152,32 @@ main{min-width:0;padding:22px clamp(18px,3vw,46px) 70px;max-width:1800px;margin:
 .playlist-add{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .playlist-add select{min-width:180px;max-width:260px;background:#111;border:1px solid #3a3a3a;border-radius:9px;padding:10px;color:#eee}
 @media(max-width:600px){.playlist-add{width:100%}.playlist-add select{flex:1;min-width:0}}
+
+/* FLAME advertising playback */
+.flame-player-wrap{position:relative;width:100%;background:#050505;border-radius:14px;overflow:hidden}
+.flame-player-wrap .player{display:block;width:100%;max-height:72vh;object-fit:contain;background:#050505}
+.flame-ad-overlay,.flame-ad-end{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:clamp(12px,3vw,28px);background:rgba(4,5,8,.94)}
+.flame-ad-overlay[hidden],.flame-ad-end[hidden],.flame-ad-overlay [hidden],.flame-ad-end [hidden]{display:none!important}
+.flame-ad-panel{width:min(100%,680px);max-height:100%;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.flame-ad-top{width:100%;display:flex;align-items:center;justify-content:space-between}
+.flame-ad-mark{font-weight:950;letter-spacing:.24em;font-size:13px;color:#fff}
+.flame-ad-mark.large{font-size:clamp(24px,5vw,42px);letter-spacing:.3em}
+.flame-ad-label{font-size:11px;font-weight:800;letter-spacing:.14em;color:#b7c4d5;border:1px solid #687487;border-radius:5px;padding:5px 8px}
+.flame-ad-panel h3{font-size:clamp(17px,3vw,24px);margin:2px 0 6px;color:#fff}
+.flame-ad-media{display:block;width:100%;max-height:min(52vh,420px);object-fit:contain;border-radius:10px;background:#000}
+.flame-ad-end{flex-direction:column;text-align:center;gap:18px;color:#fff}
+.flame-ad-end p{font-size:clamp(15px,2.6vw,21px);max-width:520px;line-height:1.5}
+.flame-progress-stack{display:grid;gap:8px;padding:9px 2px 12px}
+.flame-progress-row{display:grid;grid-template-columns:62px minmax(0,1fr) 90px;align-items:center;gap:9px;font-size:10px;font-weight:800;letter-spacing:.1em;color:#aab1bb}
+.flame-progress-row[hidden]{display:none}
+.flame-progress-row>span:last-child{text-align:right;font-variant-numeric:tabular-nums;letter-spacing:0;font-weight:600}
+.flame-progress-track{height:4px;background:#30343b;border-radius:99px;overflow:hidden}
+.flame-progress-fill{height:100%;width:0%;border-radius:99px;transition:width .12s linear}
+.flame-progress-fill.main{background:#e34848}
+.flame-progress-fill.advert{background:#35c879}
+.paid-promo-badge{display:inline-flex;align-items:center;gap:5px;width:max-content;max-width:100%;padding:4px 7px;border-radius:5px;background:#2a2b30;color:#e7e7e7;border:1px solid #555b65;font-size:10px;font-weight:800;letter-spacing:.04em}
+.video-card .paid-promo-badge{position:absolute;left:8px;bottom:8px;z-index:2}
+.promo-disclosure{padding:10px 12px;border:1px solid #383d47;border-radius:10px;background:#171a20}
+.promo-disclosure label{display:flex;align-items:center;gap:9px}
+.promo-disclosure small{display:block;color:#9da6b2;margin:6px 0 0 25px}
+@media(max-width:600px){.flame-player-wrap .player{max-height:58vh}.flame-progress-row{grid-template-columns:52px minmax(0,1fr) 76px;gap:6px}.flame-ad-media{max-height:42vh}}
