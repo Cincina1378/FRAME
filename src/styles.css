@@ -191,3 +191,6 @@ main{min-width:0;padding:22px clamp(18px,3vw,46px) 70px;max-width:1800px;margin:
 .ad-review-actions{display:flex;gap:7px;flex-wrap:wrap}
 .ad-review-actions .action{font-size:11px;padding:8px 10px}
 @media(max-width:620px){.ad-studio-open{font-size:11px;padding:8px}.ad-review-item{align-items:flex-start;flex-direction:column}.ad-review-actions{width:100%}}
+
+.flame-ad-logo{display:block;width:clamp(90px,18vw,160px);height:48px;object-fit:contain;object-position:left center}
+.flame-ad-logo.large{width:clamp(150px,30vw,260px);height:100px;object-position:center}
