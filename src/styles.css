@@ -148,3 +148,7 @@ main{min-width:0;padding:22px clamp(18px,3vw,46px) 70px;max-width:1800px;margin:
 .playlist-art{height:112px;display:grid;place-items:center;border-radius:9px;background:linear-gradient(135deg,#232b3a,#44262e);font-weight:900;letter-spacing:3px;color:#f7a08a}
 .playlist-card small{color:#aaa;line-height:1.4}
 @media(max-width:700px){.library-actions{align-items:stretch}.playlist-create{width:100%;flex-direction:column}.playlist-create input,.playlist-create select{width:100%}}
+
+.playlist-add{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.playlist-add select{min-width:180px;max-width:260px;background:#111;border:1px solid #3a3a3a;border-radius:9px;padding:10px;color:#eee}
+@media(max-width:600px){.playlist-add{width:100%}.playlist-add select{flex:1;min-width:0}}
