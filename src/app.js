@@ -164,6 +164,25 @@ async function loadAdReviewQueue(){
 let adminProfiles=[];
 $('#openAdminPanel').addEventListener('click',async()=>{closeModal('accountModal');openModal('adminModal');await loadAdminPanel();});
 
+let activeConversation=null,activeGroup=null,messagingRealtimeChannel=null;
+function stopMessagingRealtime(){if(messagingRealtimeChannel){supabase.removeChannel(messagingRealtimeChannel);messagingRealtimeChannel=null;}}
+async function startMessagingRealtime(){
+ const {data:{user}}=await supabase.auth.getUser();if(!user)return;
+ stopMessagingRealtime();
+ messagingRealtimeChannel=supabase.channel('flame-messages-'+user.id)
+  .on('postgres_changes',{event:'*',schema:'public',table:'messages'},payload=>{
+   const row=payload.new||payload.old;
+   if(!row)return;
+   const relevant=activeConversation&&(row.sender_id===activeConversation.id||row.recipient_id===activeConversation.id);
+   if(relevant)loadConversation().catch(e=>$('#messageStatus').textContent=e.message);
+   renderDmInbox().catch(()=>{});
+  })
+  .on('postgres_changes',{event:'*',schema:'public',table:'chat_group_messages'},payload=>{
+   const row=payload.new||payload.old;
+   if(activeGroup&&row?.group_id===activeGroup.id)loadGroupMessages().catch(e=>$('#messageStatus').textContent=e.message);
+  })
+  .subscribe();
+}
 function dmAvatar(name){return '<div class="dm-avatar">'+escapeHtml((name||'F').trim().charAt(0).toUpperCase()||'F')+'</div>';}
 function dmMediaMarkup(m){
  if(!m.media_url)return '';
@@ -226,7 +245,9 @@ async function loadGroupMessages(){
  $('#messageList').innerHTML=rows.map(m=>'<div class="dm-message '+(m.sender_id===user.id?'mine':'')+'"><div class="dm-sender">'+escapeHtml(byId[m.sender_id]?.display_name||byId[m.sender_id]?.username||'FLAME kullanıcısı')+'</div><div class="dm-bubble">'+(m.content?'<p>'+escapeHtml(m.content)+'</p>':'')+dmMediaMarkup(m)+'</div><small>'+new Date(m.created_at).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})+'</small></div>').join('')||'<div class="dm-empty-chat">Grup sohbeti hazır. İlk mesajı gönder.</div>';
  $('#messageList').scrollTop=$('#messageList').scrollHeight;
 }
-$('#openMessages').addEventListener('click',async()=>{openModal('messagesModal');try{await renderDmInbox();await loadGroupList();}catch(e){$('#messageStatus').textContent=e.message;}});
+$('#openMessages').addEventListener('click',async()=>{openModal('messagesModal');try{await renderDmInbox();await loadGroupList();await startMessagingRealtime();}catch(e){$('#messageStatus').textContent=e.message;}});
+$('#messagesModal').addEventListener('click',e=>{if(e.target===$('#messagesModal'))stopMessagingRealtime();});
+$('[data-close="messagesModal"]').forEach(b=>b.addEventListener('click',stopMessagingRealtime));
 $('#newDmButton').addEventListener('click',()=>$('#messageUsername').focus());
 $('#dmSearch').addEventListener('input',()=>renderDmInbox().catch(e=>$('#messageStatus').textContent=e.message));
 $('#openConversation').addEventListener('click',async()=>{
