@@ -497,7 +497,7 @@ function renderAdminUsers(){
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 $('#adminUserSearch').addEventListener('input',renderAdminUsers);
 $('#assignRole').addEventListener('click',async()=>{
- const ids=[...$('.admin-user-check:checked')].map(x=>x.value);
+ const ids=[...$$('.admin-user-check:checked')].map(x=>x.value);
  if(!ids.length){$('#roleStatus').textContent='Önce hesap seç.';return;}
  let permission_rules;try{permission_rules=JSON.parse($('#rolePermissions').value||'{}');}catch{$('#roleStatus').textContent='Yetki JSON biçimi geçersiz.';return;}
  if(!permission_rules||Array.isArray(permission_rules)||typeof permission_rules!=='object'){$('#roleStatus').textContent='Yetkiler JSON nesnesi olmalı.';return;}
@@ -526,7 +526,7 @@ $('#inviteUser').addEventListener('click',async()=>{
  finally{$('#inviteUser').disabled=false;}
 });
 $('#applyFeature').addEventListener('click',async()=>{
- const ids=[...$('.admin-user-check:checked')].map(x=>x.value);
+ const ids=[...$$('.admin-user-check:checked')].map(x=>x.value);
  const key=$('#featureKey').value.trim(),label=$('#featureLabel').value.trim();
  let config;try{config=JSON.parse($('#featureConfig').value||'{}');}catch(e){$('#adminStatus').textContent='JSON ayarları geçerli değil.';return;}
  if(!ids.length){$('#adminStatus').textContent='Önce en az bir hesap seç.';return;}
