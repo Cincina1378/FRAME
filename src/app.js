@@ -64,7 +64,7 @@ $('#authSend').addEventListener('click',async()=>{
  const button=$('#authSend'),status=$('#authStatus');
  if(authMode==='signup'){
   const username=identity.toLowerCase(),email=$('#authEmail').value.trim().toLowerCase(),displayName=$('#authDisplayName').value.trim();
-  if(!/^[a-z0-9_]{3,32}$/.test(username)){status.textContent='Kullanıcı adı 3–32 karakter olmalı; yalnızca İngilizce harf, rakam ve alt çizgi kullan.';return;}
+  if(!/^[a-z0-9_]{3,24}$/.test(username)){status.textContent='Kullanıcı adı 3–24 karakter olmalı; yalnızca İngilizce harf, rakam ve alt çizgi kullan.';return;}
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){status.textContent='Geçerli bir e-posta adresi yaz.';return;}
   if(displayName.length<2||displayName.length>40){status.textContent='Görünen ad 2–40 karakter olmalı.';return;}
   if(password.length<8){status.textContent='Şifre en az 8 karakter olmalı.';return;}
