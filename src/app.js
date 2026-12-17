@@ -52,11 +52,11 @@ async function renderAccount(session){
  if(signed){
   let {data:profile}=await supabase.from('profiles').select('username,display_name,is_founder,is_verified,is_developer').eq('id',session.user.id).maybeSingle();
   const label=profile?.display_name||session.user.email;
-  $('#signedInText').innerHTML=escapeHtml(label)+' (@'+escapeHtml(profile?.username||'kullanıcı')+')'+(profile?.is_founder?' · FLAME Kurucusu':'')+(profile?.is_verified?' <span class="verified">'+icon('verified')+'</span>':'')+(profile?.is_developer?' <span class="developer-badge">'+icon('hammer')+'</span> Geliştirici':'');
-  $('#accountBtn').textContent=label.length>12?label.slice(0,11)+'…':label;
+  $('#signedInText').innerHTML=escapeHtml(label)+' (@'+escapeHtml(profile?.username||'kullanıcı')+')'+(profile?.is_verified?' <span class="verified">'+icon('verified')+'</span>':'')+(profile?.is_developer?' <span class="developer-badge">'+icon('hammer')+'</span> Geliştirici':'');
+  $('#accountBtn').textContent=label.length>12?label.slice(0,11)+'…':label;$('#mobileCreate').hidden=false;
   $('#accountBtn').title='Hesabım';$('#openAdminPanel').hidden=!profile?.is_founder;$('#openDeveloperPanel').hidden=!(profile?.is_founder||profile?.is_developer);
   startPresence();startFamilyMonitor();
- }else{stopPresence();if(familyMonitorTimer)clearInterval(familyMonitorTimer);familyMonitorTimer=null;$('#familyWatchBanner').hidden=true;$('#familyPlayerNotice').hidden=true;$('#accountBtn').textContent='Giriş yap';$('#accountBtn').title='FLAME hesabına giriş yap';$('#openAdminPanel').hidden=true;$('#openDeveloperPanel').hidden=true;}
+ }else{stopPresence();if(familyMonitorTimer)clearInterval(familyMonitorTimer);familyMonitorTimer=null;$('#familyWatchBanner').hidden=true;$('#familyPlayerNotice').hidden=true;$('#accountBtn').textContent='Giriş yap';$('#mobileCreate').hidden=true;$('#accountBtn').title='FLAME hesabına giriş yap';$('#openAdminPanel').hidden=true;$('#openDeveloperPanel').hidden=true;}
 }
 $('#accountBtn').addEventListener('click',async()=>{const {data:{session}}=await supabase.auth.getSession();await renderAccount(session);if(!session)setMode('login');openModal('accountModal')});
 $('#authSend').addEventListener('click',async()=>{
@@ -663,7 +663,11 @@ $('#clearWatchHistory').addEventListener('click',async()=>{
  finally{button.disabled=false;}
 });
 
-$('#uploadTop').addEventListener('click',()=>openModal('uploadModal'));
+const openUpload=async()=>{const {data:{session}}=await supabase.auth.getSession();if(!session){setMode('login');openModal('accountModal');return;}openModal('uploadModal');};
+$('#mobileCreate').addEventListener('click',openUpload);
+$('#bottomMessages').addEventListener('click',()=>$('#openMessages').click());
+$('#bottomAccount').addEventListener('click',()=>$('#accountBtn').click());
+$('[data-bottom-home]').addEventListener('click',()=>{document.body.classList.remove('shorts-mode');$('.category-tab[data-category="all"]').click();window.scrollTo({top:0,behavior:'smooth'});});
 $('#explore').addEventListener('click',()=>$('#grid').scrollIntoView({behavior:'smooth'}));
 $('[data-nav-category]').forEach(button=>button.addEventListener('click',()=>{
  const tab=$('.category-tab[data-category="'+button.dataset.navCategory+'"]');if(tab)tab.click();
