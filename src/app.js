@@ -284,7 +284,7 @@ $('#sendMessage').addEventListener('click',async()=>{
 });
 $('#messageText').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#sendMessage').click();}});
 $('#createGroup').addEventListener('click',async()=>{
- const title=$('#groupTitle').value.trim(),names=[...new Set($('#groupMembers').value.split(/[\\s,;]+/).map(x=>x.trim().replace(/^@/,'').toLowerCase()).filter(Boolean))];
+ const title=$('#groupTitle').value.trim(),names=[...new Set($('#groupMembers').value.split(/[\s,;]+/).map(x=>x.trim().replace(/^@/,'').toLowerCase()).filter(Boolean))];
  if(!title||!names.length){$('#messageStatus').textContent='Grup adı ve en az bir @kullanıcıadı gerekli.';return;}
  if(names.some(name=>!/^[a-z0-9_.-]{2,32}$/.test(name))){$('#messageStatus').textContent='Kullanıcı adlarını @ işaretiyle veya işaretsiz yaz. Birden fazla kişiyi virgül ya da alt alta ayır.';return;}
  const button=$('#createGroup');button.disabled=true;$('#messageStatus').textContent='Kullanıcılar kontrol ediliyor…';
