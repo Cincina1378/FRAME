@@ -357,6 +357,17 @@ $('#requestMoreTime').addEventListener('click',async()=>{
 });
 $('#closeFlameSite').addEventListener('click',()=>{window.location.href='about:blank';});
 $('#dismissBreak').addEventListener('click',()=>{closeModal('breakReminder');activeWatchSeconds=0;localStorage.setItem(WATCH_KEY,'0');});
+$('#addVideoToPlaylist').addEventListener('click',async()=>{
+ const playlistId=$('#playlistAddSelect').value;
+ if(!selectedVideo?.id){$('#commentStatus').textContent='Önce bir video aç.';return;}
+ if(!playlistId){$('#commentStatus').textContent='Önce bir oynatma listesi seç.';return;}
+ const button=$('#addVideoToPlaylist');button.disabled=true;
+ try{
+  const {error}=await supabase.from('playlist_items').upsert({playlist_id:playlistId,video_id:selectedVideo.id,sort_order:Date.now()},{onConflict:'playlist_id,video_id'});
+  if(error)throw error;$('#commentStatus').textContent='Video oynatma listene eklendi.';
+ }catch(e){$('#commentStatus').textContent='Listeye eklenemedi: '+e.message;}
+ finally{button.disabled=false;}
+});
 $('#playerFullscreen').addEventListener('click',async()=>{
  const target=$('#playerModal .dialog');
  try{if(!document.fullscreenElement)await target.requestFullscreen();else await document.exitFullscreen();}
@@ -541,9 +552,37 @@ function renderLibraryVideos(rows){
  if(!videos.length)empty.textContent='Bu bölümde henüz içerik yok.';
  $$('.video-card').forEach(card=>card.addEventListener('click',()=>playCard(card)));
 }
+let activePlaylistId=null;
+async function openPlaylistDetails(playlistId){
+ const {data:{user}}=await supabase.auth.getUser();if(!user)return;
+ const [{data:playlist,error:playlistError},{data:items,error:itemError}]=await Promise.all([
+  supabase.from('playlists').select('id,title,description,visibility').eq('id',playlistId).eq('owner_id',user.id).single(),
+  supabase.from('playlist_items').select('video_id,sort_order').eq('playlist_id',playlistId).order('sort_order',{ascending:true})
+ ]);
+ if(playlistError)throw playlistError;if(itemError)throw itemError;
+ activePlaylistId=playlistId;$('#playlistDetailTitle').textContent=playlist.title;
+ $('#playlistDetailDescription').textContent=(playlist.description||'Açıklama yok')+' · '+({private:'Gizli',unlisted:'Bağlantısı olanlar',public:'Herkese açık'}[playlist.visibility]||'');
+ $('#playlistDetailBar').hidden=false;$('#libraryActions').hidden=true;$('#feedTitle').textContent=playlist.title;
+ const ids=(items||[]).map(x=>x.video_id);
+ if(!ids.length){$('#grid').innerHTML='';$('#noVideos').textContent='Bu oynatma listesine henüz video eklenmemiş.';$('#noVideos').style.display='block';return;}
+ const {data:videos,error}=await supabase.from('videos').select('id,title,description,video_url,thumbnail_url,owner_id,channel_id,published_at,content_type,is_paid_promotion').in('id',ids);
+ if(error)throw error;
+ const order=new Map(ids.map((id,i)=>[id,i]));renderLibraryVideos((videos||[]).sort((a,b)=>(order.get(a.id)??999)-(order.get(b.id)??999)));
+ $$('.video-card').forEach(card=>{
+  const remove=document.createElement('button');remove.type='button';remove.className='playlist-remove-video';remove.textContent='Listeden çıkar';
+  remove.addEventListener('click',async event=>{
+   event.stopPropagation();remove.disabled=true;
+   const {error:removeError}=await supabase.from('playlist_items').delete().eq('playlist_id',playlistId).eq('video_id',card.dataset.videoId);
+   if(removeError){remove.textContent='Hata';remove.disabled=false;return;}
+   await openPlaylistDetails(playlistId);
+  });
+  card.append(remove);
+ });
+}
 async function loadLibraryView(view){
  const {data:{user}}=await supabase.auth.getUser();
  if(!user){setMode('login');openModal('accountModal');return;}
+ activePlaylistId=null;$('#playlistDetailBar').hidden=true;
  $$('.nav-item').forEach(x=>x.classList.remove('active'));
  const active=$('[data-library-view="'+view+'"]');if(active)active.classList.add('active');
  $$('.category-tab').forEach(x=>x.classList.remove('active'));
@@ -552,12 +591,12 @@ async function loadLibraryView(view){
  $('#grid').innerHTML='<div class="notice">İçerikler yükleniyor…</div>';
  $('#noVideos').style.display='none';$('#empty').style.display='none';
  $('#libraryActions').hidden=!(view==='playlists'||view==='history');
+ $('#showPlaylistCreate').hidden=view!=='playlists';
  $('#clearWatchHistory').hidden=view!=='history';
- $('#libraryStatus').textContent='';
+ $('#playlistCreatePanel').hidden=true;$('#libraryStatus').textContent='';
  let ids=[];
  if(view==='subscriptions'){
-  const {data:subs,error}=await supabase.from('subscriptions').select('channel_id').eq('subscriber_id',user.id);
-  if(error)throw error;
+  const {data:subs,error}=await supabase.from('subscriptions').select('channel_id').eq('subscriber_id',user.id);if(error)throw error;
   ids=(subs||[]).map(x=>x.channel_id).filter(Boolean);
   if(!ids.length){$('#grid').innerHTML='';$('#noVideos').textContent='Henüz bir kanala abone değilsin.';$('#noVideos').style.display='block';return;}
   const {data,error:videoError}=await supabase.from('videos').select('id,title,description,video_url,thumbnail_url,owner_id,channel_id,published_at,content_type,is_paid_promotion').in('channel_id',ids).eq('visibility','public').not('published_at','is',null).order('published_at',{ascending:false}).limit(48);
@@ -566,42 +605,55 @@ async function loadLibraryView(view){
  if(view==='history'||view==='liked'){
   const table=view==='history'?'watch_history':'video_likes';
   const {data,error}=await supabase.from(table).select(view==='history'?'video_id,last_watched_at,last_position_seconds':'video_id,created_at').eq('user_id',user.id).order(view==='history'?'last_watched_at':'created_at',{ascending:false}).limit(48);
-  if(error)throw error;
-  ids=(data||[]).map(x=>x.video_id).filter(Boolean);
+  if(error)throw error;ids=(data||[]).map(x=>x.video_id).filter(Boolean);
   if(!ids.length){$('#grid').innerHTML='';$('#noVideos').textContent=view==='history'?'İzleme geçmişin henüz boş.':'Henüz beğendiğin video yok.';$('#noVideos').style.display='block';return;}
   const {data:videos,error:videoError}=await supabase.from('videos').select('id,title,description,video_url,thumbnail_url,owner_id,channel_id,published_at,content_type,is_paid_promotion').in('id',ids).eq('visibility','public').not('published_at','is',null);
-  if(videoError)throw videoError;
-  const order=new Map(ids.map((id,i)=>[id,i]));renderLibraryVideos((videos||[]).sort((a,b)=>(order.get(a.id)??999)-(order.get(b.id)??999)));return;
+  if(videoError)throw videoError;const order=new Map(ids.map((id,i)=>[id,i]));renderLibraryVideos((videos||[]).sort((a,b)=>(order.get(a.id)??999)-(order.get(b.id)??999)));return;
  }
  if(view==='playlists'){
   const {data:lists,error}=await supabase.from('playlists').select('id,title,description,visibility,created_at').eq('owner_id',user.id).order('created_at',{ascending:false});
   if(error)throw error;
-  if(!lists?.length){$('#grid').innerHTML='';$('#noVideos').textContent='Henüz oynatma listesi oluşturmadın.';$('#noVideos').style.display='block';return;}
-  $('#grid').innerHTML=lists.map(p=>'<button type="button" class="playlist-card" data-playlist-id="'+p.id+'"><span class="playlist-art">FLAME</span><b>'+escapeHtml(p.title)+'</b><small>'+escapeHtml(p.description||'Açıklama yok')+' · '+escapeHtml(p.visibility)+'</small></button>').join('');
-  $$('.playlist-card').forEach(button=>button.addEventListener('click',async()=>{
-   const {data:items,error:itemError}=await supabase.from('playlist_items').select('video_id').eq('playlist_id',button.dataset.playlistId).order('sort_order');
-   if(itemError){$('#noVideos').textContent=itemError.message;$('#noVideos').style.display='block';return;}
-   const itemIds=(items||[]).map(x=>x.video_id);
-   if(!itemIds.length){$('#grid').innerHTML='';$('#noVideos').textContent='Bu oynatma listesi boş.';$('#noVideos').style.display='block';return;}
-   const {data:videos,error:videosError}=await supabase.from('videos').select('id,title,description,video_url,thumbnail_url,owner_id,channel_id,published_at,content_type,is_paid_promotion').in('id',itemIds);
-   if(videosError){$('#noVideos').textContent=videosError.message;$('#noVideos').style.display='block';return;}
-   const order=new Map(itemIds.map((id,i)=>[id,i]));renderLibraryVideos((videos||[]).sort((a,b)=>(order.get(a.id)??999)-(order.get(b.id)??999)));
-  }));
+  if(!lists?.length){$('#grid').innerHTML='';$('#noVideos').textContent='Henüz oynatma listesi oluşturmadın. Yeni oynatma listesi düğmesiyle ilk listeni oluştur.';$('#noVideos').style.display='block';return;}
+  const {data:items,itemError}=await supabase.from('playlist_items').select('playlist_id,video_id,sort_order').in('playlist_id',lists.map(x=>x.id)).order('sort_order',{ascending:true});
+  if(itemError)throw itemError;
+  const ids=[...new Set((items||[]).map(x=>x.video_id))];let videos=[];
+  if(ids.length){const result=await supabase.from('videos').select('id,thumbnail_url,title').in('id',ids);if(result.error)throw result.error;videos=result.data||[];}
+  const videoById=new Map(videos.map(v=>[v.id,v]));
+  $('#grid').innerHTML=lists.map(p=>{
+   const listItems=(items||[]).filter(x=>x.playlist_id===p.id),first=videoById.get(listItems[0]?.video_id);
+   const cover=first?.thumbnail_url?'<img src="'+escapeHtml(first.thumbnail_url)+'" alt="" loading="lazy">':'<div class="playlist-cover-empty"><span>FLAME</span><i></i><i></i><i></i></div>';
+   const visibility={private:'Gizli',unlisted:'Bağlantısı olanlar',public:'Herkese açık'}[p.visibility]||'Gizli';
+   return '<button type="button" class="playlist-card" data-playlist-id="'+p.id+'"><span class="playlist-cover">'+cover+'<span class="playlist-count">'+listItems.length+' video</span></span><span class="playlist-card-copy"><b>'+escapeHtml(p.title)+'</b><small>'+visibility+' · '+escapeHtml(p.description||'Açıklama eklenmemiş')+'</small></span></button>';
+  }).join('');
+  $$('.playlist-card').forEach(button=>button.addEventListener('click',()=>openPlaylistDetails(button.dataset.playlistId).catch(e=>{$('#libraryStatus').textContent='Liste açılamadı: '+e.message;})));
  }
 }
 $$('[data-library-view]').forEach(button=>button.addEventListener('click',()=>loadLibraryView(button.dataset.libraryView).catch(e=>{ $('#grid').innerHTML='';$('#noVideos').textContent='Kitaplık yüklenemedi: '+e.message;$('#noVideos').style.display='block';})));
 $('[data-library-home]').addEventListener('click',async()=>{
- $$('.nav-item').forEach(x=>x.classList.remove('active'));$('[data-library-home]').classList.add('active');
- $('#libraryActions').hidden=true;$$('.category-tab').forEach(x=>x.classList.remove('active'));$('.category-tab[data-category="all"]').classList.add('active');
+ activePlaylistId=null;$('#playlistDetailBar').hidden=true;
+ $('.nav-item').forEach(x=>x.classList.remove('active'));$('[data-library-home]').classList.add('active');
+ $('#libraryActions').hidden=true;$('.category-tab').forEach(x=>x.classList.remove('active'));$('.category-tab[data-category="all"]').classList.add('active');
  $('#feedTitle').textContent='Videolar';await loadPublishedVideos('all');
 });
+$('#showPlaylistCreate').addEventListener('click',()=>{$('#playlistCreatePanel').hidden=!$('#playlistCreatePanel').hidden;$('#playlistName').focus();});
+$('#cancelPlaylistCreate').addEventListener('click',()=>{$('#playlistCreatePanel').hidden=true;});
 $('#createPlaylist').addEventListener('click',async()=>{
- const title=$('#playlistName').value.trim();if(!title){$('#libraryStatus').textContent='Oynatma listesine bir ad ver.';return;}
+ const title=$('#playlistName').value.trim();if(!title){$('#libraryStatus').textContent='Oynatma listesine bir ad ver.';$('#playlistName').focus();return;}
  const {data:{user}}=await supabase.auth.getUser();if(!user){setMode('login');openModal('accountModal');return;}
  const button=$('#createPlaylist');button.disabled=true;
- try{const {error}=await supabase.from('playlists').insert({owner_id:user.id,title,description:$('#playlistDescription').value.trim(),visibility:$('#playlistVisibility').value});if(error)throw error;$('#playlistName').value='';$('#playlistDescription').value='';$('#libraryStatus').textContent='Oynatma listesi oluşturuldu.';await loadLibraryView('playlists');}
- catch(e){$('#libraryStatus').textContent='Liste oluşturulamadı: '+e.message;}
+ try{
+  const {error}=await supabase.from('playlists').insert({owner_id:user.id,title,description:$('#playlistDescription').value.trim(),visibility:$('#playlistVisibility').value});if(error)throw error;
+  $('#playlistName').value='';$('#playlistDescription').value='';$('#playlistCreatePanel').hidden=true;$('#libraryStatus').textContent='Oynatma listesi oluşturuldu.';await loadLibraryView('playlists');
+ }catch(e){$('#libraryStatus').textContent='Liste oluşturulamadı: '+e.message;}
  finally{button.disabled=false;}
+});
+$('#backToPlaylists').addEventListener('click',()=>loadLibraryView('playlists').catch(e=>{$('#libraryStatus').textContent=e.message;}));
+$('#deletePlaylist').addEventListener('click',async()=>{
+ if(!activePlaylistId||!confirm('Bu oynatma listesini ve içindeki liste kayıtlarını silmek istiyor musun?'))return;
+ const {data:{user}}=await supabase.auth.getUser();if(!user)return;
+ const {error}=await supabase.from('playlists').delete().eq('id',activePlaylistId).eq('owner_id',user.id);
+ if(error){$('#libraryStatus').textContent='Liste silinemedi: '+error.message;return;}
+ activePlaylistId=null;await loadLibraryView('playlists');
 });
 $('#clearWatchHistory').addEventListener('click',async()=>{
  const {data:{user}}=await supabase.auth.getUser();if(!user)return;
