@@ -209,11 +209,16 @@ async function renderDmInbox(){
  $$('#dmConversationList [data-dm-user]').forEach(btn=>btn.addEventListener('click',async()=>{
   const id=btn.dataset.dmUser;const p=byId[id];if(p)await openDmConversation(p);
  }));
- $$('#dmConversationList [data-dm-group]').forEach(btn=>btn.addEventListener('click',async()=>{
-  const group=groups.find(x=>x.id===btn.dataset.dmGroup);if(!group)return;
-  activeGroup=group;activeConversation=null;$('#dmChatHeader').innerHTML=dmAvatar(group.title)+'<div><b>'+escapeHtml(group.title)+'</b><small>FLAME grup sohbeti</small></div>';
-  $('#messageText').disabled=false;$('#sendMessage').disabled=false;$('#messageText').placeholder='Gruba mesaj yaz...';await loadGroupMessages();await renderDmInbox();
+ $('#dmConversationList [data-dm-group]').forEach(btn=>btn.addEventListener('click',async()=>{
+  const group=groups.find(x=>x.id===btn.dataset.dmGroup);if(group)await openGroupConversation(group);
  }));
+}
+async function openGroupConversation(group){
+ activeGroup=group;activeConversation=null;
+ $('#dmChatHeader').innerHTML=dmAvatar(group.title)+'<div><b>'+escapeHtml(group.title||'Grup')+'</b><small>FLAME grup sohbeti</small></div>';
+ $('#messageText').disabled=false;$('#sendMessage').disabled=false;$('#messageText').placeholder='Gruba mesaj yaz...';
+ $('#messageStreak').hidden=true;
+ await loadGroupMessages();await renderDmInbox();
 }
 async function openDmConversation(profile){
  activeConversation=profile;activeGroup=null;
@@ -302,11 +307,20 @@ $('#createGroup').addEventListener('click',async()=>{
   const group=await createGroupChat(title,memberIds);$('#groupTitle').value='';$('#groupMembers').value='';activeGroup=group;activeConversation=null;
   $('#dmChatHeader').innerHTML=dmAvatar(title)+'<div><b>'+escapeHtml(title)+'</b><small>'+memberIds.length+' üye · FLAME grup sohbeti</small></div>';
   $('#messageText').disabled=false;$('#sendMessage').disabled=false;$('#messageText').placeholder='Gruba mesaj yaz...';
-  await renderDmInbox();await loadGroupMessages();$('#messageStatus').textContent='Grup oluşturuldu.';
+  await renderDmInbox();await loadGroupList();await loadGroupMessages();$('#messageStatus').textContent='Grup oluşturuldu.';
  }catch(e){$('#messageStatus').textContent=e.message||'Grup oluşturulamadı.';}
  finally{button.disabled=false;}
 });
-async function loadGroupList(){try{const groups=await listMyGroups();$('#groupList').textContent=groups.length?groups.map(g=>g.title).join(' · '):'Henüz grup yok.';}catch{}}
+async function loadGroupList(){
+ try{
+  const groups=await listMyGroups();
+  $('#groupList').innerHTML=groups.length?groups.map(g=>'<button type="button" class="group-list-item" data-group-list="'+g.id+'">'+escapeHtml(g.title||'Grup')+'</button>').join(''):'<span class="muted">Henüz grup yok.</span>';
+  $('#groupList [data-group-list]').forEach(btn=>btn.addEventListener('click',async()=>{
+   const group=groups.find(g=>g.id===btn.dataset.groupList);
+   if(group)await openGroupConversation(group);
+  }));
+ }catch(e){$('#groupList').textContent=e.message||'Gruplar yüklenemedi.';}
+}
 async function loadNotificationsPanel(){
  const [items,prefs]=await Promise.all([listNotifications(),getNotificationPreferences()]);
  $('#notificationList').innerHTML=items.map(n=>'<div class="notification-row"><b>'+escapeHtml(n.title)+'</b><p>'+escapeHtml(n.body||'')+'</p><small>'+new Date(n.created_at).toLocaleString('tr-TR')+'</small></div>').join('')||'Henüz bildirimin yok.';
