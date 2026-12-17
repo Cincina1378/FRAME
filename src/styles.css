@@ -95,7 +95,7 @@ main{min-width:0;padding:22px clamp(18px,3vw,46px) 70px;max-width:1800px;margin:
 .dm-conversation time{font-size:10px;color:#888}
 .dm-empty{padding:18px 14px;color:#999;font-size:12px;line-height:1.5}
 .dm-group-tools{padding:10px 12px;border-top:1px solid #292929;display:grid;gap:7px}
-.dm-group-tools input{padding:8px 10px;font-size:12px}
+.dm-group-tools input,.dm-group-tools textarea{width:100%;background:#222;border:1px solid #333;border-radius:9px;padding:8px 10px;color:#fff;font:inherit;font-size:12px;resize:vertical;min-height:36px}.dm-group-tools textarea{min-height:54px}
 .dm-group-create{height:34px}
 .dm-chat{min-width:0;display:flex;flex-direction:column;background:#101010;overflow:hidden}
 .dm-chat-header{height:66px;min-height:66px;border-bottom:1px solid #292929;display:flex;align-items:center;gap:11px;padding:0 18px}
