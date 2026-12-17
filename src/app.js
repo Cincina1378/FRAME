@@ -665,7 +665,13 @@ $('#clearWatchHistory').addEventListener('click',async()=>{
 
 $('#uploadTop').addEventListener('click',()=>openModal('uploadModal'));
 $('#explore').addEventListener('click',()=>$('#grid').scrollIntoView({behavior:'smooth'}));
-$$('.category-tab').forEach(b=>b.addEventListener('click',async()=>{
+$('[data-nav-category]').forEach(button=>button.addEventListener('click',()=>{
+ const tab=$('.category-tab[data-category="'+button.dataset.navCategory+'"]');if(tab)tab.click();
+}));
+$('[data-nav-search]').forEach(button=>button.addEventListener('click',()=>{
+ $('#search').value=button.dataset.navSearch;searchAllVideos().catch(e=>{$('#noVideos').textContent=e.message;$('#noVideos').style.display='block';});
+}));
+$('.category-tab').forEach(b=>b.addEventListener('click',async()=>{
  $$('.category-tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');
  $$('.nav-item').forEach(x=>x.classList.remove('active'));$('[data-library-home]').classList.toggle('active',b.dataset.category==='all');
  $('#libraryActions').hidden=true;$('#playlistDetailBar').hidden=true;activePlaylistId=null;
@@ -885,8 +891,17 @@ async function loadPublishedVideos(category='all'){
  if(category==='channel'){
   const {data,error}=await supabase.from('channels').select('id,name,handle,description,owner_id,avatar_url').order('created_at',{ascending:false}).limit(36);
   if(error){empty.style.display='block';empty.textContent='Kanallar yüklenemedi: '+error.message;return;}
-  const rows=data||[];grid.innerHTML=rows.map(v=>'<article class="channel-card"><div class="channel-avatar">'+(v.avatar_url?'<img src="'+escapeHtml(v.avatar_url)+'" alt="">':'F')+'</div><h3>'+escapeHtml(v.name)+'</h3><p class="muted">@'+escapeHtml(v.handle)+'</p><p class="muted">'+escapeHtml(v.description||'')+'</p></article>').join('');
-  empty.style.display=rows.length?'none':'block';return;
+  const rows=data||[];grid.innerHTML=rows.map(v=>'<button type="button" class="channel-card" data-channel-id="'+v.id+'" data-channel-name="'+escapeHtml(v.name)+'"><span class="channel-avatar">'+(v.avatar_url?'<img src="'+escapeHtml(v.avatar_url)+'" alt="">':'F')+'</span><span class="channel-card-copy"><b>'+escapeHtml(v.name)+'</b><small>@'+escapeHtml(v.handle)+'</small><small>'+escapeHtml(v.description||'')+'</small></span></button>').join('');
+  empty.style.display=rows.length?'none':'block';
+  $('.channel-card').forEach(card=>card.addEventListener('click',async()=>{
+   const channelId=card.dataset.channelId,name=card.dataset.channelName;
+   const {data:videos,error:videoError}=await supabase.from('videos').select('id,title,description,video_url,thumbnail_url,owner_id,channel_id,published_at,content_type,is_paid_promotion').eq('channel_id',channelId).eq('visibility','public').not('published_at','is',null).order('published_at',{ascending:false}).limit(48);
+   if(videoError){$('#noVideos').textContent='Kanal videoları yüklenemedi: '+videoError.message;$('#noVideos').style.display='block';return;}
+   $('#playlistDetailBar').hidden=false;$('#playlistDetailTitle').textContent=name;$('#playlistDetailDescription').textContent='Kanal videoları';$('#backToPlaylists').innerHTML='<span data-icon="arrow-left"></span> Kanallara dön';$('#deletePlaylist').hidden=true;renderIcons();
+   $('#backToPlaylists').onclick=()=>{ $('#playlistDetailBar').hidden=true;$('#deletePlaylist').hidden=false;$('#backToPlaylists').onclick=null;loadPublishedVideos('channel');};
+   $('#feedTitle').textContent=name;renderLibraryVideos(videos||[]);
+  }));
+  return;
  }
  const {data:{user:viewer}}=await supabase.auth.getUser();
  const {data:viewerProfile}=viewer?await supabase.from('profiles').select('age_band').eq('id',viewer.id).maybeSingle():{data:null};
